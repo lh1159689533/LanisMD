@@ -76,3 +76,34 @@ jobs:
           prerelease: false
           uploadUpdaterJson: true
           args: ${{ matrix.args }}
+
+  # 修复 latest.json：tauri-action 生成的 asset url 是 api.github.com 地址，
+  # 客户端 updater 无认证下载会撞限流返回 403。这里把它重写为公开下载直链。
+  rewrite-updater-json:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download latest.json from release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # 取最新 release 的 tag，下载其 latest.json 供脚本重写
+          TAG=$(gh release view --json tagName -q .tagName)
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          gh release download "$TAG" --pattern 'latest.json' --clobber
+
+      - name: Rewrite updater json URLs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ env.RELEASE_TAG }}
+        run: node scripts/rewrite-updater-json.mjs
