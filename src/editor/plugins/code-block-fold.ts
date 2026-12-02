@@ -12,6 +12,15 @@
  * 在其 DOM 上注入折叠圆点、行数标签，并调整工具栏布局，不侵入原有 NodeView 逻辑。
  */
 
+/**
+ * @changelog
+ * | 版本   | 变更说明                                                         | 关联                          |
+ * | v1.0.1 | 修复：Milkdown 视口回收 remount 后工具栏注入丢失（挂钩 initializeCodeMirror 重新注入） | REQ: 代码块工具栏滚动后消失    TECH: code-block-fold §remount |
+ * /@changelog
+ *
+ * @author hhhuilli
+ */
+
 import type { Node } from '@milkdown/kit/prose/model';
 import type { NodeView, Decoration } from '@milkdown/kit/prose/view';
 
@@ -253,6 +262,10 @@ export function wrapWithFold(
   }
 
   function doInject(tools: Element): void {
+    // 幂等保护：同一工具栏元素只注入一次
+    // （remount 后传入的是全新元素，不带该属性，会正常走完整注入流程）
+    if (tools.getAttribute('data-fold-injected') === 'true') return;
+
     // 标记工具栏，用于 CSS 隐藏原有的 ::before 伪元素装饰
     tools.setAttribute('data-fold-injected', 'true');
 
@@ -346,6 +359,39 @@ export function wrapWithFold(
     e.stopPropagation();
     applyFoldState(!isFolded(foldId));
   });
+
+  // --- 挂钩 Milkdown 的视口回收机制，处理 remount 后注入丢失的问题 ---
+  //
+  // Milkdown 7.23 的 CodeMirrorBlock 内置了基于 IntersectionObserver 的回收逻辑：
+  // 代码块滚出视口约 5 秒后执行 teardownCodeMirror()，卸载 Vue 应用并清空整个
+  // dom（注入的圆点、行数标签随之销毁）；滚回视口时 initializeCodeMirror() 重新
+  // mount Vue 应用，生成一套全新的 .tools 元素，此前的一次性注入全部丢失。
+  // 因此挂钩实例的 initializeCodeMirror，在每次（重新）挂载后自动重新注入。
+  // Vue 的 app.mount() 是同步执行的，方法返回时 .tools 已存在于 dom 中。
+  const initializableView = originalNodeView as NodeView & {
+    initializeCodeMirror?: () => void;
+  };
+  if (typeof initializableView.initializeCodeMirror === 'function') {
+    const originalInitialize = initializableView.initializeCodeMirror.bind(originalNodeView);
+    initializableView.initializeCodeMirror = () => {
+      originalInitialize();
+      reinjectAfterRemount();
+    };
+  }
+
+  /**
+   * remount 后的恢复流程：
+   * 1. 折叠内容包装容器已随 teardown 销毁，强制置空以便重建
+   * 2. 向全新的 .tools 重新注入圆点和行数标签
+   * 3. 若代码块此前处于折叠状态，无动画恢复折叠
+   */
+  function reinjectAfterRemount(): void {
+    foldContentWrapper = null;
+    injectElements();
+    if (isFolded(foldId)) {
+      applyFoldState(true, false);
+    }
+  }
 
   // 延迟注入（等待 code-block 组件渲染）
   requestAnimationFrame(() => {

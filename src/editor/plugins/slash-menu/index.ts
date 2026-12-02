@@ -13,6 +13,7 @@
  * | 版本   | 变更说明                                       | 关联                                               |
  * | v1.1.0 | 新增：悬浮入口，加号不再预先插入空行           | REQ: 20261120-block-handle-menu TECH: 块手柄操作菜单 |
  * | v1.2.0 | 导出命令清单供块手柄「在下方插入」复用         | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
+ * | v1.2.1 | 修复：代码块内点击不再误触发斜杠菜单           | REQ: 20261202-slash-in-code-block                    |
  * /@changelog
  *
  * @author hhhuilli
@@ -796,10 +797,15 @@ export function configureSlash(ctx: Ctx) {
           const { $from } = state.selection;
           if (state.selection.from !== state.selection.to) return false;
 
+          // 代码块内不触发斜杠命令（代码块是单节点多行文本，
+          // 首行以 // 开头的注释会被误判为行首的 /）
+          if ($from.parent.type.spec.code) return false;
+
           const textBefore = $from.parent.textBetween(0, $from.parentOffset, undefined, '\ufffc');
 
           // 只有行首第一个字符为 `/` 时才触发斜杠命令
-          if (textBefore.charAt(0) !== '/') return false;
+          // （textBetween 以 \n 连接跨行文本，含换行说明 / 不在当前行首）
+          if (textBefore.charAt(0) !== '/' || textBefore.includes('\n')) return false;
           const lastSlash = 0;
 
           // 每次打开菜单前刷新 AI 分组（随设置动态变化）

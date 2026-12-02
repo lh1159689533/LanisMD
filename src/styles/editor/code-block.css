@@ -344,6 +344,8 @@
   /* 字号与行高由设置项「代码块」驱动（见 useTheme） */
   font-size: var(--lanismd-cm-font-size, 0.875rem);
   line-height: var(--lanismd-cm-line-height, 1.6);
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
 }
 
 .milkdown-editor-root .cm-editor.cm-focused {
