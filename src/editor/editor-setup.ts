@@ -85,7 +85,11 @@ import {
 } from './plugins/image-inline';
 import { imagePreviewPlugin } from './plugins/image-preview';
 import { codeBlockComponent, configureCodeBlock } from './plugins/code-block';
-import { tableHandlePlugin, extendedTableSchema } from './plugins/table-block';
+import {
+  tableHandlePlugin,
+  extendedTableSchema,
+  tableClipboardPlugin,
+} from './plugins/table-block';
 import { remarkGfmAlertPlugin, gfmAlertSchema } from './plugins/gfm-alert';
 import { mermaidBlockPlugin } from './plugins/mermaid-block';
 import {
@@ -281,6 +285,7 @@ export function createEditor(root: HTMLElement, defaultValue: string) {
     .use(codeBlockComponent)
     .use(extendedTableSchema)
     .use(tableHandlePlugin)
+    .use(tableClipboardPlugin)
     .use(mermaidBlockPlugin)
     .use(mathInlineSchema)
     .use(remarkMathInline)

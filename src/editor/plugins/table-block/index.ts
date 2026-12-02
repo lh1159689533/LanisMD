@@ -23,6 +23,7 @@
  * - positioning.ts: 定位计算
  * - row-col-operations.ts: 行列操作
  * - drag-drop.ts: 拖拽排序
+ * - clipboard.ts: 单元格内文本复制修正
  * - index.ts: 插件入口（本文件）
  */
 
@@ -75,6 +76,7 @@ import { TABLE_WRAP_CLASS } from './schema-extend';
 
 // Re-export schema extension
 export { extendedTableSchema, TABLE_WRAP_CLASS } from './schema-extend';
+export { tableClipboardPlugin } from './clipboard';
 
 // ---------------------------------------------------------------------------
 // Plugin Context Class
