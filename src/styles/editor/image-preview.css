@@ -49,7 +49,8 @@
   pointer-events: none;
 }
 
-.lanismd-image-preview-img {
+.lanismd-image-preview-img,
+.lanismd-image-preview-vector {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -63,20 +64,40 @@
   transition: opacity 150ms ease;
 }
 
-.lanismd-image-preview.is-animating .lanismd-image-preview-img {
+.lanismd-image-preview.is-animating .lanismd-image-preview-img,
+.lanismd-image-preview.is-animating .lanismd-image-preview-vector {
   transition:
     transform var(--lanismd-image-preview-duration) var(--lanismd-image-preview-easing),
     opacity 150ms ease;
 }
 
 .lanismd-image-preview.is-dragging,
-.lanismd-image-preview.is-dragging .lanismd-image-preview-img {
+.lanismd-image-preview.is-dragging .lanismd-image-preview-img,
+.lanismd-image-preview.is-dragging .lanismd-image-preview-vector {
   cursor: grabbing;
+}
+
+/* 矢量内容（文本绘图等内联 SVG 的克隆） */
+.lanismd-image-preview-vector {
+  display: block;
+  box-sizing: border-box;
+  border-radius: var(--lanismd-radius-lg);
+  /* 遮罩根节点是浅色文字，矢量内容需回到编辑器正文色 */
+  color: var(--lanismd-text-color);
+  user-select: none;
+}
+
+.lanismd-image-preview-vector svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* 切换图片时先隐藏，解码完成后再淡入，避免闪现上一张的尺寸 */
 .lanismd-image-preview.is-switching .lanismd-image-preview-img,
-.lanismd-image-preview.is-leaving .lanismd-image-preview-img {
+.lanismd-image-preview.is-leaving .lanismd-image-preview-img,
+.lanismd-image-preview.is-switching .lanismd-image-preview-vector,
+.lanismd-image-preview.is-leaving .lanismd-image-preview-vector {
   opacity: 0;
 }
 

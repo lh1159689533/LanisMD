@@ -24,7 +24,7 @@ import { collectGallery, isPreviewableImage, resolvePreviewableImage } from './g
 import { destroyImagePreview, showImagePreview } from './viewer';
 
 export { previewIcons } from './icons';
-export { isImagePreviewOpen } from './viewer';
+export { isImagePreviewOpen, showImagePreview } from './viewer';
 
 const imagePreviewPluginKey = new PluginKey('IMAGE_PREVIEW');
 

@@ -13,6 +13,7 @@
  * @changelog
  * | 版本   | 变更说明                                 | 关联                                   |
  * | v1.0.0 | 初始实现：遮罩层、缩放平移旋转、多图切换、FLIP 动画 | REQ: 20261113-image-preview TECH: 图片预览方案 §一~§四 |
+ * | v1.1.0 | 支持矢量内容（文本绘图 SVG 克隆），复用同一套变换 | FEAT: 文本绘图/导图/画板导出 |
  * /@changelog
  *
  * @author hhhuilli
@@ -129,6 +130,8 @@ class ImagePreviewViewer {
   private readonly root: HTMLDivElement;
   private readonly stage: HTMLDivElement;
   private readonly img: HTMLImageElement;
+  /** 矢量内容的挂载元素（文本绘图等内联 SVG），与 img 二选一 */
+  private vectorEl: HTMLElement | null = null;
   private readonly nameEl: HTMLSpanElement;
   private readonly metaEl: HTMLSpanElement;
   private readonly counterEl: HTMLSpanElement;
@@ -282,12 +285,16 @@ class ImagePreviewViewer {
    */
   private renderItem(): void {
     const item = this.current;
-    this.img.src = item.src;
+    this.img.hidden = !!item.vector;
+    this.mountVector(item.vector);
+
+    if (item.src) this.img.src = item.src;
     this.img.style.width = `${item.natural.width}px`;
     this.img.style.height = `${item.natural.height}px`;
 
-    this.nameEl.textContent = item.name;
-    this.nameEl.title = item.name;
+    const name = item.name ?? '';
+    this.nameEl.textContent = name;
+    this.nameEl.title = name;
     this.metaEl.textContent = `${Math.round(item.natural.width)} × ${Math.round(item.natural.height)}`;
     this.counterEl.textContent = `${this.index + 1} / ${this.items.length}`;
     this.prevBtn.disabled = this.index === 0;
@@ -296,10 +303,34 @@ class ImagePreviewViewer {
     this.fitToStage(false, 0);
   }
 
+  /**
+   * 挂载矢量内容
+   *
+   * 克隆的 SVG 已经是独立节点，直接放进舞台跟随同一个 transform 变换，
+   * 因此缩放时文字与连线始终按矢量重绘，不会像位图那样糊掉。
+   */
+  private mountVector(vector?: HTMLElement): void {
+    this.vectorEl?.remove();
+    this.vectorEl = null;
+    if (!vector) return;
+
+    vector.classList.add(`${CLS}-vector`);
+    // 尺寸由挂载容器接管，内部 SVG 撑满容器
+    vector.style.width = `${this.current.natural.width}px`;
+    vector.style.height = `${this.current.natural.height}px`;
+    this.stage.appendChild(vector);
+    this.vectorEl = vector;
+  }
+
+  /** 当前可拖拽 / 双击变换的内容元素 */
+  private get contentEl(): HTMLElement {
+    return this.vectorEl ?? this.img;
+  }
+
   private applyTransform(next: ViewTransform, animate: boolean): void {
     this.transform = next;
     this.setAnimating(animate);
-    this.img.style.transform = toCssTransform(next);
+    this.contentEl.style.transform = toCssTransform(next);
     this.zoomLabel.textContent = `${Math.round(next.scale * 100)}%`;
   }
 
@@ -439,7 +470,7 @@ class ImagePreviewViewer {
   private preloadNeighbors(): void {
     [this.index - 1, this.index + 1].forEach((i) => {
       const item = this.items[i];
-      if (item) new Image().src = item.src;
+      if (item?.src) new Image().src = item.src;
     });
   }
 
@@ -455,7 +486,7 @@ class ImagePreviewViewer {
     this.root.addEventListener('pointermove', this.onPointerMove);
     this.root.addEventListener('pointerup', this.onPointerUp);
     this.root.addEventListener('pointercancel', this.onPointerCancel);
-    this.img.addEventListener('dblclick', this.onImageDoubleClick);
+    this.contentEl.addEventListener('dblclick', this.onImageDoubleClick as EventListener);
     this.root.addEventListener('contextmenu', this.onContextMenu);
   }
 
@@ -467,7 +498,7 @@ class ImagePreviewViewer {
     this.root.removeEventListener('pointermove', this.onPointerMove);
     this.root.removeEventListener('pointerup', this.onPointerUp);
     this.root.removeEventListener('pointercancel', this.onPointerCancel);
-    this.img.removeEventListener('dblclick', this.onImageDoubleClick);
+    this.contentEl.removeEventListener('dblclick', this.onImageDoubleClick as EventListener);
     this.root.removeEventListener('contextmenu', this.onContextMenu);
   }
 
@@ -557,7 +588,7 @@ class ImagePreviewViewer {
       originX: this.transform.x,
       originY: this.transform.y,
       moved: false,
-      onImage: target === this.img,
+      onImage: target === this.contentEl || !!this.vectorEl?.contains(target),
     };
   };
 

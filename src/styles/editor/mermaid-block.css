@@ -102,6 +102,11 @@
   font-size: var(--lanismd-font-size-xs);
 }
 
+/* 编辑态隐藏放大按钮（hidden 需覆盖内联按钮的 display） */
+.lanismd-mermaid-toolbar-btn[hidden] {
+  display: none;
+}
+
 /* ===== 预览容器 ===== */
 .lanismd-mermaid-preview {
   padding: var(--lanismd-spacing-xl);
@@ -111,11 +116,19 @@
   align-items: center;
   justify-content: center;
   overflow-x: auto;
+  cursor: zoom-in;
 }
 
+/* 悬停即提示可放大查看：Mermaid 的 SVG 为 width="100%"，
+   整块预览区都落在图表上，容器与 SVG 统一使用放大镜光标 */
 .lanismd-mermaid-preview svg {
   max-width: 100%;
   height: auto;
+  cursor: zoom-in;
+}
+
+.lanismd-mermaid-preview:empty {
+  cursor: default;
 }
 
 /* ===== 编辑容器 ===== */

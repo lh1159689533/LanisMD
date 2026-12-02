@@ -6,10 +6,19 @@
  * - 编辑状态：上方代码区 + 下方实时预览（Typora 风格，边写边看）
  *
  * 事件处理：
+ * - 单击图表 / 点击工具栏「放大」：全屏放大查看（复用图片预览层）
  * - 双击图表 / 点击编辑按钮：进入编辑模式
  * - 焦点离开 / 点击预览按钮：退出编辑模式
  * - Esc：取消编辑，恢复上次成功的图表
  * - 输入代码：防抖实时渲染下方预览
+ *
+ * @changelog
+ * | 版本   | 变更说明                                     | 关联                       |
+ * | v1.0.0 | 初始实现：编辑 / 预览切换、导出、右键菜单      | -                          |
+ * | v1.1.0 | 预览态单击图表或点工具栏「放大」全屏放大查看    | FEAT: 文本绘图/导图/画板导出 |
+ * /@changelog
+ *
+ * @author hhhuilli
  */
 
 import type { Node } from '@milkdown/kit/prose/model';
@@ -21,6 +30,7 @@ import { createToolbar, updateToolbarState, type ToolbarCallbacks } from './tool
 import { exportMermaid } from './export';
 import { onThemeChange } from './theme';
 import { showContextMenu, type ContextMenuItem } from '../context-menu/renderer';
+import { openMermaidPreview } from './preview';
 import { CSS_PREFIX, ICONS, RENDER_DEBOUNCE_MS, type MermaidBlockState } from './types';
 
 // ---------------------------------------------------------------------------
@@ -86,6 +96,7 @@ export class MermaidNodeView implements NodeView {
     // 创建工具栏
     const callbacks: ToolbarCallbacks = {
       onToggleEdit: () => this.toggleEdit(),
+      onPreview: () => this.openZoomPreview(),
       onExportPng: () => this.handleExportPng(),
       onExportSvg: () => this.handleExportSvg(),
       onDelete: () => this.deleteBlock(),
@@ -159,6 +170,21 @@ export class MermaidNodeView implements NodeView {
       this.enterEdit();
     });
 
+    // 单击放大查看：捕获阶段处理，避免被 ProseMirror 的选区逻辑吞掉
+    this.previewContainer.addEventListener(
+      'click',
+      (e) => {
+        if (this.state !== 'preview' || this.switchingState) return;
+        if (e.button !== 0 || !(e.target instanceof Element)) return;
+        // 只在点到图表本体时放大，点空白留白不响应
+        if (!e.target.closest('svg')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.openZoomPreview();
+      },
+      true,
+    );
+
     // hover 显示/隐藏工具栏（仅预览状态）
     this.dom.addEventListener('mouseenter', () => {
       this.toolbar.classList.add('is-visible');
@@ -185,6 +211,7 @@ export class MermaidNodeView implements NodeView {
       e.stopPropagation();
 
       const items: ContextMenuItem[] = [
+        { label: '放大查看', icon: ICONS.zoom, action: () => this.openZoomPreview() },
         { label: '编辑', icon: ICONS.edit, action: () => this.enterEdit() },
         { label: '导出为PNG', icon: ICONS.png, action: () => { void this.handleExportPng(); } },
         { label: '导出为SVG', icon: ICONS.svg, action: () => { void this.handleExportSvg(); } },
@@ -193,6 +220,21 @@ export class MermaidNodeView implements NodeView {
 
       showContextMenu(items, e.clientX, e.clientY);
     });
+  }
+
+  // -------------------------------------------------------------------------
+  // 放大查看
+  // ---------------------------------------------------------------------------
+
+  /**
+   * 在遮罩层中放大查看当前图表
+   *
+   * 视觉状态由 is-preview 下的放大镜光标承担，这里只负责把渲染好的 SVG 交给预览层。
+   */
+  private openZoomPreview(): void {
+    if (this.state !== 'preview') return;
+    const svg = this.previewContainer.querySelector('svg');
+    openMermaidPreview(svg, this.previewContainer);
   }
 
   // -------------------------------------------------------------------------

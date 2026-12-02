@@ -35,12 +35,19 @@ export interface ViewTransform {
 
 /** 图集中的一项 */
 export interface PreviewItem {
-  /** 编辑器中的原始 img 元素，用于展开 / 收起动画定位 */
-  source: HTMLImageElement;
-  /** 可直接加载的地址（已经过 asset 协议转换） */
-  src: string;
-  /** 展示用文件名 */
-  name: string;
+  /** 编辑器中的原始元素（img 或图表根节点），用于展开 / 收起动画定位 */
+  source: Element;
+  /** 可直接加载的地址（已经过 asset 协议转换）；矢量项不需要 */
+  src?: string;
+  /** 展示用文件名；矢量项不使用 */
+  name?: string;
   /** 原始像素尺寸 */
   natural: ImageSize;
+  /**
+   * 矢量内容的克隆节点（文本绘图等内联 SVG）
+   *
+   * 存在时预览层直接挂载该节点而不是加载图片：内联 SVG 里的 foreignObject 依赖
+   * 页面 CSS 与字体，转成图片会丢样式；挂载原件则任意缩放都保持清晰。
+   */
+  vector?: HTMLElement;
 }
