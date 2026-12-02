@@ -148,16 +148,34 @@ async function main() {
   writeFileSync(jsonPath, JSON.stringify(latest, null, 2) + '\n');
   console.log(`完成：共重写 ${replaced} 个平台的下载地址`);
 
-  // 通过 GitHub API 更新已上传的 latest.json 资产
+  // 通过 GitHub API 替换 release 上的 latest.json 资产：
+  // 「更新资产」接口只能改 name/label，不能改内容，所以必须「先删旧、再传新」。
   const latestAsset = assets.find((a) => a.name === 'latest.json');
   if (latestAsset) {
-    const content = readFileSync(jsonPath);
+    // 1. 删除旧的 latest.json 资产
     await gh(`/repos/${owner}/${name}/releases/assets/${latestAsset.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/octet-stream' },
+      method: 'DELETE',
+    });
+    console.log('已删除旧的 latest.json 资产');
+
+    // 2. 上传重写后的 latest.json
+    const content = readFileSync(jsonPath);
+    const uploadUrl = `https://uploads.github.com/repos/${owner}/${name}/releases/${release.id}/assets?name=latest.json`;
+    const res = await fetch(uploadUrl, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'User-Agent': 'lanismd-rewrite-updater-json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/octet-stream',
+      },
       body: content,
     });
-    console.log('已通过 API 更新 release 上的 latest.json 资产');
+    if (!res.ok) {
+      throw new Error(`上传 latest.json 失败 -> ${res.status}: ${await res.text()}`);
+    }
+    console.log('已上传重写后的 latest.json 资产');
   } else {
     console.warn('警告：release 上未找到 latest.json 资产，需手动重新上传');
   }
