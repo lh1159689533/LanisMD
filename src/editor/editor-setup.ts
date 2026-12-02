@@ -89,6 +89,7 @@ import {
   tableHandlePlugin,
   extendedTableSchema,
   tableClipboardPlugin,
+  tableBlockToolbarPlugin,
 } from './plugins/table-block';
 import { remarkGfmAlertPlugin, gfmAlertSchema } from './plugins/gfm-alert';
 import { mermaidBlockPlugin } from './plugins/mermaid-block';
@@ -286,6 +287,7 @@ export function createEditor(root: HTMLElement, defaultValue: string) {
     .use(extendedTableSchema)
     .use(tableHandlePlugin)
     .use(tableClipboardPlugin)
+    .use(tableBlockToolbarPlugin)
     .use(mermaidBlockPlugin)
     .use(mathInlineSchema)
     .use(remarkMathInline)

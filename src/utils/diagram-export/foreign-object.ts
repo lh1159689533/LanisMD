@@ -22,6 +22,7 @@
  * @changelog
  * | 版本   | 变更说明                                       | 关联                       |
  * | v1.0.0 | 初始实现：foreignObject 转原生 SVG 图元           | FEAT: 文本绘图/导图/画板导出 |
+ * | v1.1.0 | 抽出 snapshotHtmlContent 供表格复用，支持绘制边框 | FEAT: 表格放大/导出/删除     |
  * /@changelog
  *
  * @author hhhuilli
@@ -161,15 +162,40 @@ function withoutRotation<T>(element: Element, root: Element, measure: () => T): 
 // foreignObject 快照
 // ---------------------------------------------------------------------------
 
-/** 将单个 foreignObject 的可视内容转为 `<g>`（背景 → 图片 → 文字 的绘制顺序） */
+/** 将单个 foreignObject 的可视内容转为 `<g>` */
 function snapshotForeignObject(foreignObject: SVGForeignObjectElement): SVGGElement {
-  const group = document.createElementNS(SVG_NS, 'g');
   const ctm = foreignObject.getScreenCTM();
-  if (!ctm) return group;
+  if (!ctm) return document.createElementNS(SVG_NS, 'g');
   const inverse = ctm.inverse();
-  const toUser = (x: number, y: number) => new DOMPoint(x, y).matrixTransform(inverse);
+  return snapshotHtmlContent(foreignObject, (x, y) => new DOMPoint(x, y).matrixTransform(inverse));
+}
 
-  const descendants = Array.from(foreignObject.querySelectorAll('*')).filter(
+/** 屏幕坐标 → 目标 SVG 用户坐标 */
+export type ToUser = (x: number, y: number) => DOMPoint;
+
+/** HTML 内容快照选项 */
+export interface HtmlSnapshotOptions {
+  /**
+   * 是否把元素边框绘制为原生图元。
+   * 图表文字的边框多为装饰可忽略；表格依赖边框表达行列结构，需要开启。
+   */
+  includeBorders?: boolean;
+}
+
+/**
+ * 把已挂载、已排版的 HTML 子树转为原生 SVG 图元
+ * （绘制顺序：背景 → 边框 → 图片 → 文字），容器自身不参与绘制。
+ *
+ * @param container 页面中的 HTML 容器（只读测量）
+ * @param toUser 屏幕坐标到输出坐标系的换算
+ */
+export function snapshotHtmlContent(
+  container: Element,
+  toUser: ToUser,
+  options: HtmlSnapshotOptions = {},
+): SVGGElement {
+  const group = document.createElementNS(SVG_NS, 'g');
+  const descendants = Array.from(container.querySelectorAll('*')).filter(
     (node) => !node.closest('[data-slate-placeholder]') && !isHidden(node),
   );
 
@@ -180,11 +206,15 @@ function snapshotForeignObject(foreignObject: SVGForeignObjectElement): SVGGElem
     }
   }
 
+  if (options.includeBorders) {
+    for (const node of descendants) appendBorders(group, node, toUser);
+  }
+
   for (const node of descendants) {
     if (node instanceof HTMLImageElement) appendImage(group, node, toUser);
   }
 
-  const walker = document.createTreeWalker(foreignObject, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node as Text;
     const parent = text.parentElement;
@@ -197,7 +227,57 @@ function snapshotForeignObject(foreignObject: SVGForeignObjectElement): SVGGElem
   return group;
 }
 
-type ToUser = (x: number, y: number) => DOMPoint;
+// ---------------------------------------------------------------------------
+// 边框
+// ---------------------------------------------------------------------------
+
+const BORDER_SIDES = ['top', 'right', 'bottom', 'left'] as const;
+type BorderSide = (typeof BORDER_SIDES)[number];
+
+/** 把元素四边的实线边框各画成一条矩形（虚线等样式按实线近似） */
+function appendBorders(group: SVGGElement, element: Element, toUser: ToUser): void {
+  const rect = element.getBoundingClientRect();
+  if (rect.width <= 0 && rect.height <= 0) return;
+  const style = getComputedStyle(element);
+  const collapsed = isCollapsedCell(element);
+
+  for (const side of BORDER_SIDES) {
+    const width = Number.parseFloat(style.getPropertyValue(`border-${side}-width`));
+    const lineStyle = style.getPropertyValue(`border-${side}-style`);
+    const color = style.getPropertyValue(`border-${side}-color`);
+    if (!(width > 0) || lineStyle === 'none' || lineStyle === 'hidden' || isTransparent(color)) {
+      continue;
+    }
+    appendRect(group, borderStrip(rect, side, width, collapsed), color, toUser);
+  }
+}
+
+/**
+ * 计算单条边框的矩形区域。
+ * 合并边框模型下相邻单元格的盒子在共享边框的中线处相接，边框条需以边线为中心，
+ * 否则相邻两格各画一条会叠成双倍粗细。
+ */
+function borderStrip(rect: DOMRect, side: BorderSide, width: number, collapsed: boolean): DOMRect {
+  const offset = collapsed ? width / 2 : 0;
+  const spanX = rect.width + offset * 2;
+  const spanY = rect.height + offset * 2;
+  switch (side) {
+    case 'top':
+      return new DOMRect(rect.left - offset, rect.top - offset, spanX, width);
+    case 'bottom':
+      return new DOMRect(rect.left - offset, rect.bottom - width + offset, spanX, width);
+    case 'left':
+      return new DOMRect(rect.left - offset, rect.top - offset, width, spanY);
+    case 'right':
+      return new DOMRect(rect.right - width + offset, rect.top - offset, width, spanY);
+  }
+}
+
+function isCollapsedCell(element: Element): boolean {
+  if (!(element instanceof HTMLTableCellElement)) return false;
+  const table = element.closest('table');
+  return !!table && getComputedStyle(table).borderCollapse === 'collapse';
+}
 
 function appendRect(group: SVGGElement, rect: DOMRect, fill: string, toUser: ToUser): void {
   if (rect.width <= 0 || rect.height <= 0) return;

@@ -1,0 +1,231 @@
+/**
+ * @changelog
+ * | 版本   | 变更说明                                       | 关联                     |
+ * | v1.0.0 | 初始实现：表格块级竖排工具栏 + 快照态样式      | FEAT: 表格放大/导出/删除 |
+ * | v1.1.0 | 配色对齐文本绘图工具栏；新增放大预览层（重排） | FEAT: 表格放大/导出/删除 |
+ * /@changelog
+ *
+ * @author hhhuilli
+ *
+ * LanisMD Editor - Table Block Toolbar
+ * 表格块级悬浮工具栏（放大 / 下载 / 删除）与放大预览层
+ *
+ * 工具栏贴在表格外右侧、顶部对齐，默认隐藏、hover 浮现。配色与文本绘图工具栏一致
+ * （tooltip 系列变量 + hover 底色），可见空间由 .milkdown-editor-root 右侧缓冲区
+ * （padding-inline-end）提供。
+ */
+
+.lanismd-table-block__toolbar {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px;
+  background: var(--lanismd-tooltip-bg);
+  border: var(--lanismd-tooltip-border);
+  border-radius: var(--lanismd-tooltip-border-radius);
+  box-shadow: var(--lanismd-tooltip-shadow);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--lanismd-transition-fast),
+    visibility var(--lanismd-transition-fast);
+}
+
+.lanismd-table-block__toolbar.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* 桥接表格与工具栏之间的空隙（宽度与 TOOLBAR_GAP 一致），避免指针横穿时闪烁 */
+.lanismd-table-block__toolbar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -9px;
+  width: 9px;
+}
+
+.lanismd-table-block__toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: var(--lanismd-radius-sm);
+  background: transparent;
+  color: var(--lanismd-text-color);
+  font-size: var(--lanismd-font-size-xs);
+  font-family: var(--lanismd-font-ui);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--lanismd-transition-fast),
+    color var(--lanismd-transition-fast);
+}
+
+.lanismd-table-block__toolbar-btn[hidden] {
+  display: none;
+}
+
+.lanismd-table-block__toolbar-btn:hover {
+  background: var(--lanismd-hover-bg, rgba(0, 0, 0, 0.06));
+  color: var(--lanismd-accent);
+}
+
+.lanismd-table-block__toolbar-btn--delete:hover {
+  color: #e5484d;
+  background: rgba(229, 72, 77, 0.1);
+}
+
+.lanismd-table-block__toolbar-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* --------------------------------------------------------------------------
+ * 放大预览层
+ *
+ * 铺满视口，中间放一张按可用宽度重新排版的表格卡片。卡片宽度就是「放大」的来源：
+ * 窄屏下被折行的单元格在宽卡片里重新分配列宽，文字自然少折几行。
+ * 只读静态浏览，不提供缩放。
+ * ------------------------------------------------------------------------ */
+
+.lanismd-table-block__preview {
+  /* 浅色主题用稍浅的半透明深色，卡片本身是编辑器底色，对比更明确 */
+  --lanismd-table-preview-backdrop: rgba(15, 15, 17, 0.55);
+
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4vh 4vw;
+  background: var(--lanismd-table-preview-backdrop);
+  opacity: 0;
+  transition: opacity var(--lanismd-transition-normal, 0.2s ease);
+}
+
+/* 深色主题沿用看图层的深遮罩，避免卡片与背景糊在一起 */
+.dark .lanismd-table-block__preview {
+  --lanismd-table-preview-backdrop: rgba(0, 0, 0, 0.8);
+}
+
+.lanismd-table-block__preview.is-open {
+  opacity: 1;
+}
+
+.lanismd-table-block__preview-card {
+  position: relative;
+  box-sizing: border-box;
+  /* 卡片是「放大」的实际来源：宽度上限取视口与舒适阅读宽度的较小值 */
+  width: min(1200px, 92vw);
+  max-height: 88vh;
+  overflow: auto;
+  padding: 32px 36px;
+  border-radius: var(--lanismd-radius-lg, 8px);
+  background: var(--lanismd-editor-bg, #ffffff);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
+  transform: scale(0.98);
+  transition: transform var(--lanismd-transition-normal, 0.2s ease);
+}
+
+.lanismd-table-block__preview.is-open .lanismd-table-block__preview-card {
+  transform: none;
+}
+
+/*
+ * 克隆表格的样式作用域
+ *
+ * 表格规则以 .milkdown-editor-root .ProseMirror 为前缀，这里补上同名祖先类。
+ * 需要清掉真实编辑器根为 block-handle / 竖排工具栏让位预留的左右缓冲区，
+ * 否则卡片左侧会凭空多出 80px 空白。
+ */
+.lanismd-table-block__preview-scope.milkdown-editor-root {
+  padding-inline: 0;
+  margin-inline: 0;
+  min-height: 0;
+  overflow: visible;
+  color: var(--lanismd-editor-text);
+  font-size: var(--lanismd-editor-font-size, 16px);
+  line-height: var(--lanismd-editor-line-height, 1.75);
+  font-family: var(--lanismd-editor-font-family, system-ui, -apple-system, 'Segoe UI', sans-serif);
+  word-wrap: var(--lanismd-editor-word-wrap, normal);
+  overflow-wrap: var(--lanismd-editor-word-wrap, normal);
+}
+
+.lanismd-table-block__preview-scope .ProseMirror {
+  min-height: 0;
+  padding: 0;
+  outline: none;
+}
+
+/* 放大态里表格不再需要横向滚动，宽度完全由卡片决定 */
+/* 宽度完全交给卡片，不再需要横向滚动，也不受编辑器内容宽度限制 */
+.lanismd-table-block__preview-scope .lanismd-table-wrap {
+  margin: 0;
+  max-width: none;
+  overflow: visible;
+}
+
+/* 只读浏览：不响应行 hover 底色，避免看起来可以编辑 */
+.lanismd-table-block__preview-scope .ProseMirror tr:hover td {
+  background-color: transparent;
+}
+
+.lanismd-table-block__preview-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--lanismd-radius-sm);
+  background: transparent;
+  color: var(--lanismd-text-secondary, #64748b);
+  cursor: pointer;
+  transition:
+    background var(--lanismd-transition-fast),
+    color var(--lanismd-transition-fast);
+}
+
+.lanismd-table-block__preview-close:hover {
+  background: var(--lanismd-hover-bg, rgba(0, 0, 0, 0.06));
+  color: var(--lanismd-text-color);
+}
+
+/* --------------------------------------------------------------------------
+ * 快照态：生成导出快照的瞬间挂在编辑器根节点上，
+ * 屏蔽行列选中、单元格选区与行悬停底色，只保留表格本身的样式。
+ * 重复类名用于压过 table-handle.css 中带 !important 的选中态规则。
+ * ------------------------------------------------------------------------ */
+
+.milkdown-editor-root.lanismd-table-snapshotting.lanismd-table-snapshotting
+  .ProseMirror
+  .lanismd-table-wrap
+  table
+  th {
+  background-color: var(--lanismd-table-header-bg) !important;
+}
+
+.milkdown-editor-root.lanismd-table-snapshotting.lanismd-table-snapshotting
+  .ProseMirror
+  .lanismd-table-wrap
+  table
+  td {
+  background-color: transparent !important;
+}

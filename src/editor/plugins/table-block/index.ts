@@ -2,6 +2,7 @@
  * @changelog
  * | 版本   | 变更说明                                             | 关联                                                  |
  * | v1.1.0 | 适配表格外层滚动容器，并在横滚时重算手柄位置          | REQ: 表格列宽与表头排版优化 TECH: 内容驱动列宽方案 §2 |
+ * | v1.2.0 | 导出块级悬浮工具栏（放大 / 下载 / 删除）              | FEAT: 表格放大/导出/删除                              |
  * /@changelog
  *
  * @author hhhuilli
@@ -24,6 +25,9 @@
  * - row-col-operations.ts: 行列操作
  * - drag-drop.ts: 拖拽排序
  * - clipboard.ts: 单元格内文本复制修正
+ * - block-toolbar.ts: 块级悬浮工具栏（放大 / 下载 / 删除）
+ * - export.ts: 表格快照与 PNG / SVG 导出
+ * - preview.ts: 放大查看
  * - index.ts: 插件入口（本文件）
  */
 
@@ -77,6 +81,7 @@ import { TABLE_WRAP_CLASS } from './schema-extend';
 // Re-export schema extension
 export { extendedTableSchema, TABLE_WRAP_CLASS } from './schema-extend';
 export { tableClipboardPlugin } from './clipboard';
+export { tableBlockToolbarPlugin } from './block-toolbar';
 
 // ---------------------------------------------------------------------------
 // Plugin Context Class

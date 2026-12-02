@@ -9,6 +9,7 @@
  * - image-preview.css: 图片预览遮罩层
  * - table.css: 表格基础样式
  * - table-handle.css: 表格操作手柄
+ * - table-toolbar.css: 表格块级悬浮工具栏
  * - list.css: 列表、任务列表
  * - blockquote.css: 引用块
  * - block-handle.css: 块拖拽手柄
@@ -46,6 +47,7 @@
 /* Table */
 @import './table.css';
 @import './table-handle.css';
+@import './table-toolbar.css';
 
 /* Interactive Components */
 @import './block-handle.css';
