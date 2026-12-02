@@ -182,7 +182,12 @@
   display: block;
   object-fit: cover;
   border-radius: var(--lanismd-radius-lg);
-  transition: outline var(--lanismd-transition-normal);
+  /* 预置透明描边，使悬停/选中时边框颜色平滑过渡 */
+  outline: 1px solid transparent;
+  outline-offset: 2px;
+  transition:
+    outline-color var(--lanismd-transition-normal),
+    outline-width var(--lanismd-transition-normal);
   /* Disable macOS/WebKit Live Text (image OCR) to prevent text selection overlay */
   -webkit-user-select: none;
   user-select: none;
@@ -307,8 +312,13 @@
   border-radius: var(--lanismd-tooltip-border-radius);
   box-shadow: var(--lanismd-tooltip-shadow);
   z-index: 10;
+  /* 隐藏时同时关闭可见性与指针事件，避免透明工具栏仍可被误点 */
   opacity: 0;
-  transition: opacity var(--lanismd-transition-medium);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--lanismd-transition-medium),
+    visibility var(--lanismd-transition-medium);
   white-space: nowrap;
   /* Default positioning: inside image, top-right */
   right: var(--lanismd-spacing-md);
@@ -322,9 +332,22 @@
   bottom: calc(100% + var(--lanismd-spacing-sm));
 }
 
-/* Toolbar visible when image is selected AND toolbar is not hidden */
+/* 小图工具栏位于图片上方，用透明桥接区填补间隙，鼠标移向工具栏时不丢失 hover */
+.milkdown-image-block.small-image > .image-wrapper .image-block-toolbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: calc(var(--lanismd-spacing-sm) + 2px);
+}
+
+/* 工具栏显示时机：与 Mermaid/公式块一致，悬停即显示；选中后保持显示（Esc 可隐藏） */
+.milkdown-image-block:not(.toolbar-hidden) > .image-wrapper:hover .image-block-toolbar,
 .milkdown-image-block.image-selected:not(.toolbar-hidden) > .image-wrapper .image-block-toolbar {
   opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .milkdown-image-block > .image-wrapper .image-block-toolbar > .operation-item {
@@ -479,6 +502,11 @@
   bottom: -6px;
   right: -6px;
   cursor: nwse-resize;
+}
+
+/* 悬停态：与 Mermaid/公式块一致的主题色细边框，提示可操作 */
+.milkdown-image-block > .image-wrapper:hover img {
+  outline-color: var(--lanismd-accent);
 }
 
 /* Selection outline when selected */

@@ -239,7 +239,6 @@ export function selectImageBlock(blockEl: HTMLElement) {
   if (selectedBlockEl && selectedBlockEl !== blockEl) {
     selectedBlockEl.classList.remove('image-selected');
     selectedBlockEl.classList.remove('toolbar-hidden');
-    selectedBlockEl.classList.remove('small-image');
   }
   
   blockEl.classList.add('image-selected');
@@ -260,7 +259,7 @@ function deselectImageBlock() {
   if (selectedBlockEl) {
     selectedBlockEl.classList.remove('image-selected');
     selectedBlockEl.classList.remove('toolbar-hidden');
-    selectedBlockEl.classList.remove('small-image');
+    // small-image 由图片尺寸决定而非选中态，此处保留，供悬停显示工具栏时定位
     selectedBlockEl = null;
   }
 }
@@ -379,6 +378,15 @@ function injectCornerHandles(view: EditorView) {
       e.stopPropagation();
       selectImageBlock(blockEl);
     };
+
+    // 悬停时按当前尺寸刷新 small-image，保证 hover 工具栏定位正确（图片内 / 图片上方）
+    if (!imageWrapper.hasAttribute('data-hover-size-handler')) {
+      imageWrapper.setAttribute('data-hover-size-handler', 'true');
+      imageWrapper.addEventListener('mouseenter', () => {
+        const currentImg = imageWrapper.querySelector('img') as HTMLImageElement | null;
+        if (currentImg) updateSmallImageClass(blockEl, currentImg);
+      });
+    }
 
     // Only add if not already added
     if (!imgEl.hasAttribute('data-resize-click-handler')) {

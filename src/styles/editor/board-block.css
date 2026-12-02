@@ -40,13 +40,19 @@
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+/* 预览态悬停：与公式块 / Mermaid 块一致，用主题强调色细边框提示可操作 */
+.lanismd-board-block.is-preview:hover {
+  border-color: var(--lanismd-accent);
+}
+
+/* 选中态：边框与光圈统一走主题强调色，避免与其他块（公式 / Mermaid）配色不一致 */
 .lanismd-board-block.is-selected {
-  border-color: var(--lanismd-primary-color, #00b96b);
-  box-shadow: 0 0 0 2px rgba(0, 185, 107, 0.15);
+  border-color: var(--lanismd-accent);
+  box-shadow: 0 0 0 2px rgba(var(--lanismd-accent-rgb, 37, 99, 235), 0.15);
 }
 
 .lanismd-board-block.is-editing {
-  border-color: var(--lanismd-primary-color, #00b96b);
+  border-color: var(--lanismd-accent);
 }
 
 .lanismd-board-block.is-resizing {
