@@ -145,8 +145,9 @@
   z-index: 10000;
 }
 
-.lanismd-context-menu-item--submenu:hover .lanismd-context-menu-submenu,
-.lanismd-context-menu-item--submenu:focus-within .lanismd-context-menu-submenu {
+/* 只展开直接子菜单：子菜单内部可能还有嵌套子菜单，需由其自身控制显隐 */
+.lanismd-context-menu-item--submenu:hover > .lanismd-context-menu-submenu,
+.lanismd-context-menu-item--submenu:focus-within > .lanismd-context-menu-submenu {
   display: block;
 }
 
@@ -187,4 +188,60 @@
   background: transparent;
   font: inherit;
   text-align: left;
+}
+/* 斜杠风格子菜单内的嵌套子菜单（如「提示块」类型）：
+ * 父级可滚动会裁剪绝对定位后代，因此用 fixed 定位，由 renderer 计算坐标 */
+.lanismd-context-menu-nested {
+  position: fixed;
+  display: none;
+  width: 200px;
+  z-index: 10001;
+}
+
+.lanismd-context-menu-nested .milkdown-slash-icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------------------------------------------------------------------- */
+/* 图标网格（块手柄类型切换）                                               */
+/* ---------------------------------------------------------------------- */
+
+.lanismd-context-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 32px);
+  gap: 4px;
+  padding: 4px 6px;
+}
+
+.lanismd-context-menu-grid-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--lanismd-radius-md);
+  background: transparent;
+  color: var(--lanismd-editor-text);
+  cursor: pointer;
+  transition:
+    background-color 0.1s ease,
+    color 0.1s ease;
+}
+
+.lanismd-context-menu-grid-item:hover {
+  background-color: var(--lanismd-context-menu-item-hover-bg);
+}
+
+.lanismd-context-menu-grid-item-active,
+.lanismd-context-menu-grid-item-active:hover {
+  background-color: color-mix(in srgb, var(--lanismd-accent) 14%, transparent);
+  color: var(--lanismd-accent);
+}
+
+.lanismd-context-menu-grid-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }

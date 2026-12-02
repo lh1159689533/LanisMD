@@ -58,6 +58,8 @@ export default defineConfig({
             '@codemirror/view',
             '@lezer/highlight',
           ],
+          // wangEditor 仅 .txt 文件按需加载，单独成块避免进入 md 首屏
+          'wang-editor': ['@wangeditor/editor', '@wangeditor/editor-for-react'],
           // Tauri API
           'tauri-vendor': [
             '@tauri-apps/api',

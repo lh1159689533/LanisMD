@@ -65,6 +65,17 @@
   color: white;
 } */
 
+/* ===== 隐藏原生选区（NodeSelection 期间） =====
+ * 建立 NodeSelection（如点击块手柄、选中图片）时，prosemirror-view 会给编辑器加上
+ * .ProseMirror-hideselection，用 `*::selection { background: transparent }` 隐藏
+ * 浏览器原生的文字选区。但外部主题常以 `.theme-xxx ::selection` 设置选区背景，
+ * 特异性相同且加载更晚，会把它覆盖掉，导致块内文字看起来被"选中"。
+ * 主题选择器的特异性不可控，这里用 !important 保证隐藏语义始终生效。 */
+.ProseMirror-hideselection *::selection,
+.ProseMirror-hideselection::selection {
+  background: transparent !important;
+}
+
 /* ===== NodeSelection (块级节点选中样式) =====
  * 覆盖 prosemirror-view 内置 .ProseMirror-selectednode 的默认样式：
  *   1. 原默认 outline 颜色为硬编码 #8cf，未适配主题，这里改用主题变量。
@@ -73,7 +84,7 @@
  *      导致\"选中块右侧边框缺失\"。使用 outline-offset: -2px 将描边内置
  *      到元素盒内，既保证完整显示也不改变原有布局。 */
 .milkdown-editor-root .ProseMirror-selectednode {
-  outline: 2px solid var(--lanismd-accent);
+  outline: none;
   outline-offset: -2px;
   border-radius: var(--lanismd-radius-sm);
 }
@@ -85,7 +96,7 @@
 }
 
 .milkdown-editor-root li.ProseMirror-selectednode::after {
-  border-color: var(--lanismd-accent);
+  border: none;
   right: 0;
 }
 

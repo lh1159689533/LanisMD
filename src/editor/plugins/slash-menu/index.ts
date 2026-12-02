@@ -12,6 +12,7 @@
  * @changelog
  * | 版本   | 变更说明                                       | 关联                                               |
  * | v1.1.0 | 新增：悬浮入口，加号不再预先插入空行           | REQ: 20261120-block-handle-menu TECH: 块手柄操作菜单 |
+ * | v1.2.0 | 导出命令清单供块手柄「在下方插入」复用         | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
  * /@changelog
  *
  * @author hhhuilli
@@ -95,6 +96,14 @@ function getCurrentCommands(): SlashCommand[] {
     return [...commands, createAiSlashCommand()];
   }
   return [...commands];
+}
+
+/**
+ * 当前可用的全部斜杠命令（含按设置启用的 AI 助手）。
+ * 块手柄「在下方插入」子菜单复用这份清单，保证两处可插入的块一致。
+ */
+export function getSlashCommands(): SlashCommand[] {
+  return getCurrentCommands();
 }
 
 // ---------------------------------------------------------------------------

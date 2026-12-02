@@ -1,15 +1,27 @@
 /**
  * LanisMD Editor - Block Handle
- * 块手柄样式：六点抓手（点击出菜单 / 拖拽排序）与加号（插入并打开斜杠菜单）
+ * 块手柄样式：整体手柄（当前块类型 + 六点，点击出菜单 / 拖拽排序）与菜单期间的块高亮
  */
 
 /* ===== Block Handle ===== */
 .milkdown-block-handle {
   display: flex;
   align-items: center;
-  gap: var(--lanismd-spacing-xs);
+  gap: 2px;
+  height: 26px;
+  padding: 0 3px 0 5px;
+  border: 1px solid var(--lanismd-editor-border);
+  border-radius: var(--lanismd-radius-md);
+  background-color: var(--lanismd-editor-bg);
+  box-shadow: var(--lanismd-shadow-sm);
+  color: var(--lanismd-text-muted, var(--lanismd-sidebar-text));
+  cursor: grab;
+  user-select: none;
   opacity: 0;
-  transition: opacity var(--lanismd-transition-normal);
+  transition:
+    opacity var(--lanismd-transition-normal),
+    color var(--lanismd-transition-fast),
+    background-image var(--lanismd-transition-fast);
   pointer-events: auto;
   z-index: 40;
 }
@@ -25,53 +37,65 @@
   top: 0;
 }
 
-/* Show handle when hovering over the editor area */
-.editor-wrapper:hover .milkdown-block-handle {
-  opacity: 0.4;
-}
-
-.editor-wrapper:hover .milkdown-block-handle:hover,
+/* 悬停编辑区时显示手柄；菜单打开期间（.active）始终可见 */
+.editor-wrapper:hover .milkdown-block-handle,
 .milkdown-block-handle.active {
   opacity: 1;
 }
 
-.milkdown-block-btn {
+/* hover-bg 是半透明色，叠加在不透明底色之上，避免手柄透出下方内容 */
+.milkdown-block-handle:hover,
+.milkdown-block-handle.active {
+  color: var(--lanismd-editor-text);
+  background-image: linear-gradient(var(--lanismd-hover-bg), var(--lanismd-hover-bg));
+}
+
+.milkdown-block-handle:active {
+  cursor: grabbing;
+}
+
+.milkdown-block-handle-type,
+.milkdown-block-handle-drag {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: none;
-  background: transparent;
-  border-radius: var(--lanismd-radius-sm);
-  cursor: pointer;
-  color: var(--lanismd-sidebar-text);
-  transition: all var(--lanismd-transition-normal);
-  padding: 0;
-  /* 两个按钮并列时不允许被挤压，避免加号换行或变形 */
   flex: 0 0 auto;
+  pointer-events: none;
 }
 
-.milkdown-block-btn:hover {
-  background-color: var(--lanismd-hover-bg);
-  color: var(--lanismd-editor-text);
+.milkdown-block-handle-type {
+  width: 18px;
+  height: 18px;
 }
 
-.milkdown-block-add:hover {
-  color: var(--lanismd-accent);
+.milkdown-block-handle-drag {
+  width: 14px;
+  height: 18px;
+  opacity: 0.75;
 }
 
-.milkdown-block-drag {
-  cursor: grab;
+/* ===== 菜单打开期间的块高亮 =====
+ * 用 body 上的 fixed 覆盖层而非节点装饰或 ::after：
+ * 代码块升级后的根节点是 display: contents，不生成布局盒，挂在它上面的
+ * position: relative 不会形成包含块，绝对定位的 ::after 会以整个编辑区为
+ * 基准铺满编辑器。覆盖层由 state-plugin 按块的真实矩形定位，随滚动重算。
+ * 颜色由主题强调色混合得到，自动适配各主题；主题也可通过
+ * --lanismd-block-handle-selected-bg 自定义。 */
+.lanismd-block-handle-overlay {
+  position: fixed;
+  border: none;
+  border-radius: var(--lanismd-radius-md);
+  background: var(
+    --lanismd-block-handle-selected-bg,
+    color-mix(in srgb, var(--lanismd-accent) 12%, transparent)
+  );
+  pointer-events: none;
+  z-index: 40;
 }
 
-.milkdown-block-drag:active {
-  cursor: grabbing;
-}
-
-.milkdown-block-handle.dragging .milkdown-block-drag {
-  cursor: grabbing;
-  color: var(--lanismd-accent);
+/* 点击手柄时 BlockService 会建立 NodeSelection，高亮期间隐藏其描边，避免与背景叠加 */
+body.lanismd-block-handle-menu-open .milkdown-editor-root .ProseMirror-selectednode {
+  outline: none;
 }
 
 /* Block dragging visual feedback */

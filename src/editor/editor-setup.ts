@@ -35,7 +35,7 @@ import { imageInlineComponent } from '@milkdown/kit/component/image-inline';
 import { listItemBlockComponent } from './plugins/list-item-block';
 import { taskListInputRule } from './plugins/task-list-input-rule';
 import { slash, configureSlash } from './plugins/slash-menu';
-import { block, configureBlock } from './plugins/block-handle';
+import { block, blockHandlePlugin, configureBlock } from './plugins/block-handle';
 import { tooltip, configureTooltip } from './plugins/tooltip-toolbar';
 import {
   linkInputRulePlugin,
@@ -315,6 +315,8 @@ export function createEditor(root: HTMLElement, defaultValue: string) {
     .use(trailing)
     .use(upload)
     .use(slash)
+    // 必须先于 block 注册：菜单打开期间由它拦截 pointermove，冻结手柄位置
+    .use(blockHandlePlugin)
     .use(block)
     .use(tooltip)
     .use(linkTooltip);

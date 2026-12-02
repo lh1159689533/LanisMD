@@ -1,7 +1,7 @@
 /**
  * 块级文档操作
  *
- * 供块手柄菜单与加号调用：准备插入位置、删除、转换类型、转为链接。
+ * 供块手柄菜单调用：准备插入位置、删除、转换类型。
  * 所有操作都基于 BlockProvider 给出的 active 节点，并在执行前重新校验
  * 该位置上的节点是否仍是同一个，避免菜单打开期间文档变化导致误删。
  *
@@ -9,6 +9,8 @@
  * | 版本   | 变更说明                                             | 关联                                               |
  * | v1.0.0 | 初始实现：块位置解析与六类操作                       | REQ: 20261120-block-handle-menu TECH: 块手柄操作菜单 |
  * | v1.1.0 | 移除复制/剪切/副本；转为支持列表与链接；加号延迟插入 | REQ: 20261120-block-handle-menu TECH: 块手柄操作菜单 |
+ * | v1.2.0 | 转换支持引用（含提示块）；移除转为链接             | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化     |
+ * | v1.3.0 | 移除文档范围计算：高亮改由 DOM 矩形覆盖层负责     | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化     |
  * /@changelog
  *
  * @author hhhuilli
@@ -18,8 +20,6 @@ import type { ActiveNode } from '@milkdown/kit/plugin/block';
 import { Fragment, type Node, type Schema } from '@milkdown/kit/prose/model';
 import { TextSelection, type Transaction } from '@milkdown/kit/prose/state';
 import type { EditorView } from '@milkdown/kit/prose/view';
-
-import { createLinkDialog } from '../tooltip-toolbar';
 
 // ---------------------------------------------------------------------------
 // 类型
@@ -32,6 +32,7 @@ export type ConvertTarget =
   | { kind: 'bullet' }
   | { kind: 'ordered' }
   | { kind: 'task' }
+  | { kind: 'quote' }
   | { kind: 'code' };
 
 /** 列表项上下文：激活块是列表或列表项时存在 */
@@ -46,7 +47,7 @@ interface ListContext {
 }
 
 /** 激活块解析结果 */
-interface ResolvedBlock {
+export interface ResolvedBlock {
   node: Node;
   /** 节点起点与终点（终点为节点之后的位置） */
   pos: number;
@@ -74,7 +75,7 @@ function isListType(node: Node): boolean {
  * 菜单从弹出到点击之间用户仍可能编辑文档，因此每次操作都要重新调用本函数，
  * 用 nodeAt(pos).eq(node) 确认位置未失效。
  */
-function resolveBlock(view: EditorView, active: ActiveNode): ResolvedBlock | null {
+export function resolveBlock(view: EditorView, active: ActiveNode): ResolvedBlock | null {
   const { $pos, node } = active;
   if (!node) return null;
 
@@ -111,11 +112,24 @@ function resolveBlock(view: EditorView, active: ActiveNode): ResolvedBlock | nul
   return { node, pos, end, listCtx: null };
 }
 
-/** 激活块里承载文字的文本块（列表项取首段落） */
+function isQuote(node: Node): boolean {
+  return node.type.name === 'blockquote';
+}
+
+/** Mermaid 代码块渲染为图表，不属于文本类块，不参与类型互转 */
+function isMermaid(node: Node): boolean {
+  return node.type.name === 'code_block' && node.attrs.language === 'mermaid';
+}
+
+/** 激活块里承载文字的文本块（列表项、引用取首个子节点） */
 function getTextblock(block: ResolvedBlock): { node: Node; pos: number } | null {
   if (block.listCtx) {
     const first = block.listCtx.item.firstChild;
     return first?.isTextblock ? { node: first, pos: block.listCtx.itemPos + 1 } : null;
+  }
+  if (isQuote(block.node)) {
+    const first = block.node.firstChild;
+    return first?.isTextblock ? { node: first, pos: block.pos + 1 } : null;
   }
   return block.node.isTextblock ? { node: block.node, pos: block.pos } : null;
 }
@@ -254,22 +268,6 @@ function inlineContentOf(schema: Schema, node: Node): Fragment {
   return Fragment.from(parts);
 }
 
-/** 按目标类型生成文本块；不支持时返回 null */
-function createTextblock(schema: Schema, source: Node, target: ConvertTarget): Node | null {
-  const { paragraph, heading, code_block: codeBlock } = schema.nodes;
-  if (target.kind === 'paragraph' && paragraph) {
-    return paragraph.create(null, inlineContentOf(schema, source));
-  }
-  if (target.kind === 'heading' && heading) {
-    return heading.create({ level: target.level }, inlineContentOf(schema, source));
-  }
-  if (target.kind === 'code' && codeBlock) {
-    const text = source.textContent;
-    return codeBlock.create(null, text ? schema.text(text) : null);
-  }
-  return null;
-}
-
 /** 列表类目标对应的列表节点名 */
 function listTypeNameOf(target: ConvertTarget): 'bullet_list' | 'ordered_list' | null {
   if (target.kind === 'ordered') return 'ordered_list';
@@ -292,6 +290,51 @@ function listItemAttrsFor(base: Record<string, unknown>, target: ConvertTarget) 
   return attrs;
 }
 
+/**
+ * 以文本块 source 的内容生成目标类型的块；不支持时返回 null。
+ *
+ * 列表与引用都是容器，内部统一放一个承载原内容的段落。
+ */
+function createTargetBlock(schema: Schema, source: Node, target: ConvertTarget): Node | null {
+  const {
+    paragraph,
+    heading,
+    code_block: codeBlock,
+    blockquote,
+    list_item: listItem,
+  } = schema.nodes;
+  if (!paragraph) return null;
+
+  switch (target.kind) {
+    case 'paragraph':
+      return paragraph.create(null, inlineContentOf(schema, source));
+    case 'heading':
+      return heading
+        ? heading.create({ level: target.level }, inlineContentOf(schema, source))
+        : null;
+    case 'code': {
+      if (!codeBlock) return null;
+      const text = source.textContent;
+      return codeBlock.create(null, text ? schema.text(text) : null);
+    }
+    case 'quote':
+      return blockquote
+        ? blockquote.create(null, paragraph.create(null, inlineContentOf(schema, source)))
+        : null;
+    default: {
+      const listName = listTypeNameOf(target);
+      const listType = listName ? schema.nodes[listName] : undefined;
+      if (!listType || !listItem) return null;
+      // 未列出的属性（如 spread）由 schema 默认值补齐
+      const item = listItem.create(
+        listItemAttrsFor({}, target),
+        paragraph.create(null, inlineContentOf(schema, source)),
+      );
+      return listType.create(null, item);
+    }
+  }
+}
+
 /** 当前块是否已经是目标类型（无需转换） */
 function isSameType(block: ResolvedBlock, target: ConvertTarget): boolean {
   if (block.listCtx) {
@@ -306,45 +349,60 @@ function isSameType(block: ResolvedBlock, target: ConvertTarget): boolean {
     return node.type.name === 'heading' && node.attrs.level === target.level;
   }
   if (target.kind === 'code') return node.type.name === 'code_block';
+  // 提示块也是 blockquote，但转为「引用」需要清除提示类型，不算同类
+  if (target.kind === 'quote') return isQuote(node) && !node.attrs.alertType;
   return false;
 }
 
 /**
- * 是否开放「转为」子菜单。
+ * 是否开放类型互转。
  *
- * 普通文本块（段落/标题/代码块）和首子节点为段落的列表项可以转换；
- * 表格、图片、公式等原子块没有可迁移的行内内容，不开放。
+ * 文本类块（段落/标题/代码块）、首子节点为文本块的列表项与引用可以转换；
+ * 表格、图片、公式、Mermaid 图表等没有可迁移的行内内容，不开放。
  */
 export function canConvertBlock(view: EditorView, active: ActiveNode): boolean {
   const block = resolveBlock(view, active);
-  return !!block && !!getTextblock(block);
+  const textblock = block && getTextblock(block);
+  return !!textblock && !isMermaid(textblock.node);
 }
 
-/** 普通文本块的转换：文本块之间直接替换，转列表时包一层列表与列表项 */
+/** 容器的首个子节点之外的其余子节点（转换后原样保留在新块之后） */
+function restChildren(node: Node): Node[] {
+  const rest: Node[] = [];
+  node.forEach((child, _offset, i) => {
+    if (i > 0) rest.push(child);
+  });
+  return rest;
+}
+
+/** 普通文本块的转换：整块替换为目标块 */
 function convertPlainBlock(
   tr: Transaction,
   schema: Schema,
   block: ResolvedBlock,
   target: ConvertTarget,
 ) {
-  const listName = listTypeNameOf(target);
-  if (!listName) {
-    const next = createTextblock(schema, block.node, target);
-    if (next) tr.replaceWith(block.pos, block.end, next);
+  const next = createTargetBlock(schema, block.node, target);
+  if (next) tr.replaceWith(block.pos, block.end, next);
+}
+
+/** 引用（含提示块）的转换：首段落转为目标类型，其余子块解除引用后保留 */
+function convertQuoteBlock(
+  tr: Transaction,
+  schema: Schema,
+  block: ResolvedBlock,
+  target: ConvertTarget,
+) {
+  const { node } = block;
+  if (target.kind === 'quote') {
+    // 提示块转普通引用：内容不动，只清除提示类型
+    tr.setNodeMarkup(block.pos, null, { ...node.attrs, alertType: null });
     return;
   }
-
-  const listType = schema.nodes[listName];
-  const { list_item: listItem, paragraph } = schema.nodes;
-  if (!listType || !listItem || !paragraph) return;
-
-  // 未列出的属性（如 spread）由 schema 默认值补齐
-  const itemAttrs = listItemAttrsFor({}, target);
-  const item = listItem.create(
-    itemAttrs,
-    paragraph.create(null, inlineContentOf(schema, block.node)),
-  );
-  tr.replaceWith(block.pos, block.end, listType.create(null, item));
+  const first = node.firstChild;
+  const head = first && createTargetBlock(schema, first, target);
+  if (!head) return;
+  tr.replaceWith(block.pos, block.end, [head, ...restChildren(node)]);
 }
 
 /** 列表项的转换：同类列表只改属性；否则把该项从列表中拆出再生成目标结构 */
@@ -357,24 +415,19 @@ function convertListItem(tr: Transaction, schema: Schema, ctx: ListContext, targ
     return;
   }
 
-  // 列表项除首段落外可能还带嵌套列表等子块，转换后原样保留在新块之后
-  const rest: Node[] = [];
-  item.forEach((child, _offset, i) => {
-    if (i > 0) rest.push(child);
-  });
-  const first = item.firstChild;
-  if (!first) return;
-
   let middle: Node[];
   if (listName) {
+    // 换列表类型时整项迁移，嵌套子列表随列表项一起保留
     const listType = schema.nodes[listName];
     if (!listType) return;
     const newItem = item.type.create(listItemAttrsFor(item.attrs, target), item.content);
     middle = [listType.create(null, newItem)];
   } else {
-    const textblock = createTextblock(schema, first, target);
-    if (!textblock) return;
-    middle = [textblock, ...rest];
+    // 列表项除首段落外可能还带嵌套列表等子块，转换后原样保留在新块之后
+    const first = item.firstChild;
+    const head = first && createTargetBlock(schema, first, target);
+    if (!head) return;
+    middle = [head, ...restChildren(item)];
   }
 
   spliceList(tr, ctx, index, index + 1, middle);
@@ -386,13 +439,16 @@ export function convertActiveBlock(
   active: ActiveNode,
   target: ConvertTarget,
 ): void {
+  if (!canConvertBlock(view, active)) return;
   const block = resolveBlock(view, active);
-  if (!block || !getTextblock(block) || isSameType(block, target)) return;
+  if (!block || isSameType(block, target)) return;
 
   const { state, dispatch } = view;
   const tr = state.tr;
   if (block.listCtx) {
     convertListItem(tr, state.schema, block.listCtx, target);
+  } else if (isQuote(block.node)) {
+    convertQuoteBlock(tr, state.schema, block, target);
   } else {
     convertPlainBlock(tr, state.schema, block, target);
   }
@@ -400,48 +456,4 @@ export function convertActiveBlock(
 
   dispatch(tr.scrollIntoView());
   view.focus();
-}
-
-/**
- * 把当前块转为链接：弹出链接对话框，文本预填为块内文字，
- * 文字本身像 URL 时同时预填地址。确认后整块文字替换为一个链接。
- */
-export function convertActiveBlockToLink(view: EditorView, active: ActiveNode): void {
-  const block = resolveBlock(view, active);
-  const textblock = block && getTextblock(block);
-  if (!textblock) return;
-
-  const text = textblock.node.textContent.trim();
-  const href = /^(https?:\/\/|mailto:|www\.)\S+$/i.test(text) ? text : '';
-
-  const overlay = createLinkDialog(view, text, href, (linkText, linkHref) => {
-    // 对话框打开期间文档可能变化，提交时重新解析
-    const latest = resolveBlock(view, active);
-    const target = latest && getTextblock(latest);
-    const linkType = view.state.schema.marks.link;
-    if (!target || !linkType) return;
-
-    const { state, dispatch } = view;
-    const linkNode = state.schema.text(linkText, [linkType.create({ href: linkHref })]);
-    const tr = state.tr;
-    if (target.node.type.spec.code) {
-      // 代码块不允许带 mark，整块换成含链接的段落
-      const paragraph = state.schema.nodes.paragraph;
-      if (!paragraph) return;
-      tr.replaceWith(
-        target.pos,
-        target.pos + target.node.nodeSize,
-        paragraph.create(null, linkNode),
-      );
-    } else {
-      tr.replaceWith(target.pos + 1, target.pos + 1 + target.node.content.size, linkNode);
-    }
-    dispatch(tr.scrollIntoView());
-  });
-
-  document.body.appendChild(overlay);
-  requestAnimationFrame(() => {
-    const field = href ? '[data-field="text"]' : '[data-field="href"]';
-    overlay.querySelector<HTMLInputElement>(field)?.focus();
-  });
 }

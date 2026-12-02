@@ -53,7 +53,12 @@
   mask-image: linear-gradient(to bottom, black 85%, transparent 100%);
 }
 
-/* 升级后的透明容器：不参与布局，仅保持 ProseMirror dom 引用 */
+/* 升级后的透明容器：仅保持 ProseMirror dom 引用。
+ * 不能用 display: contents —— 点击块手柄会对代码块建立 NodeSelection，
+ * DOM 选区的边界恰好落在这个容器两侧；WebKit（macOS WKWebView）找不到
+ * 无布局盒节点的渲染对象，会把选区起点回退到文档开头，系统选区底色
+ * （跟随 macOS 强调色，如淡黄色）便画到了编辑区之外的标题栏上。
+ * 普通块容器不带 padding/border，子元素外边距照常穿透折叠，布局与原先一致。 */
 .code-block-lazy-upgraded {
-  display: contents;
+  display: block;
 }
