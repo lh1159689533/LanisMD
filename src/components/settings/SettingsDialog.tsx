@@ -13,9 +13,8 @@ import { useSettingsStore } from '@/stores/settings-store';
 import { themeLoader, type ThemeMetadata } from '@/services';
 import { cn } from '@/utils/cn';
 import { BUILTIN_THEME_LIST, isCustomTheme, type BuiltinTheme } from '@/types/config';
-import type { ThemeMode } from '@/types';
+import type { AppConfig, ThemeMode } from '@/types';
 import {
-  SettingsSlider,
   SettingsSelect,
   SettingsTextInput,
   SettingsNumberInput,
@@ -305,24 +304,28 @@ function parseMaxWidth(value: number | string): { mode: MaxWidthMode; numericVal
   };
 }
 
+type MaxWidthMemory = AppConfig['editor']['maxWidthMemory'];
+
 function MaxWidthControl({
   value,
+  memory,
   onChange,
+  onMemoryChange,
 }: {
   value: number | string;
+  memory: MaxWidthMemory;
   onChange: (v: number | string) => void;
+  onMemoryChange: (memory: MaxWidthMemory) => void;
 }) {
   const { mode, numericValue } = parseMaxWidth(value);
 
   const handleModeChange = (newMode: MaxWidthMode) => {
     if (newMode === mode) return;
-    if (newMode === '%') {
-      // 从 px 切换到百分比，默认 80%
-      onChange('80%');
-    } else {
-      // 从百分比切换到 px，默认 800px
-      onChange(800);
-    }
+    // 先记下当前模式的取值，再恢复目标模式上次的取值，来回切换不丢失设置
+    const nextMemory: MaxWidthMemory =
+      mode === '%' ? { ...memory, percent: numericValue } : { ...memory, px: numericValue };
+    onMemoryChange(nextMemory);
+    onChange(newMode === '%' ? `${nextMemory.percent}%` : nextMemory.px);
   };
 
   const handleValueChange = (v: number) => {
@@ -335,7 +338,7 @@ function MaxWidthControl({
 
   return (
     <div className="settings-max-width-control">
-      <SettingsSlider
+      <SettingsNumberInput
         value={numericValue}
         min={mode === '%' ? 50 : 600}
         max={mode === '%' ? 100 : 1600}
@@ -411,7 +414,7 @@ export function SettingsDialog() {
                 {/* G - 自动保存延迟 */}
                 <div className="settings-item">
                   <label className="settings-item-label">自动保存延迟</label>
-                  <SettingsSlider
+                  <SettingsNumberInput
                     value={config.editor.autoSaveDelay}
                     min={100}
                     max={3000}
@@ -596,7 +599,7 @@ export function SettingsDialog() {
                 {/* E1 - 编辑器字体大小 */}
                 <div className="settings-item">
                   <label className="settings-item-label">字体大小</label>
-                  <SettingsSlider
+                  <SettingsNumberInput
                     value={config.editor.fontSize}
                     min={12}
                     max={24}
@@ -626,19 +629,20 @@ export function SettingsDialog() {
                   <label className="settings-item-label">最大宽度</label>
                   <MaxWidthControl
                     value={config.editor.maxWidth}
+                    memory={config.editor.maxWidthMemory ?? { px: 800, percent: 80 }}
                     onChange={(v) => setNestedConfig('editor.maxWidth', v)}
+                    onMemoryChange={(m) => setNestedConfig('editor.maxWidthMemory', m)}
                   />
                 </div>
 
                 {/* E4 - 编辑器行高 */}
                 <div className="settings-item">
                   <label className="settings-item-label">行高</label>
-                  <SettingsSlider
+                  <SettingsNumberInput
                     value={config.editor.lineHeight}
                     min={1.2}
                     max={2.5}
                     step={0.05}
-                    formatValue={(v) => v.toFixed(2)}
                     onChange={(v) => setNestedConfig('editor.lineHeight', v)}
                   />
                 </div>
@@ -725,7 +729,7 @@ export function SettingsDialog() {
                 />
                 <div className="settings-item">
                   <label className="settings-item-label">字体大小</label>
-                  <SettingsSlider
+                  <SettingsNumberInput
                     value={config.editor.codeBlock?.fontSize ?? 14}
                     min={10}
                     max={24}
@@ -736,12 +740,11 @@ export function SettingsDialog() {
                 </div>
                 <div className="settings-item">
                   <label className="settings-item-label">行高</label>
-                  <SettingsSlider
+                  <SettingsNumberInput
                     value={config.editor.codeBlock?.lineHeight ?? 1.6}
                     min={1.2}
                     max={2.4}
                     step={0.05}
-                    formatValue={(v) => v.toFixed(2)}
                     onChange={(v) => setNestedConfig('editor.codeBlock.lineHeight', v)}
                   />
                 </div>

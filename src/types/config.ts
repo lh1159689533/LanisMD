@@ -136,6 +136,11 @@ export interface AppConfig {
     fontFamily: string;
     /** 编辑器最大宽度，支持 px 数值（如 800）或百分比字符串（如 '80%'） */
     maxWidth: number | string;
+    /** px / % 两种模式各自最近一次的取值，切换模式时恢复，避免回到默认值 */
+    maxWidthMemory: {
+      px: number;
+      percent: number;
+    };
     lineHeight: number;
     wordWrap: 'soft' | 'hard' | 'off';
     showLineNumbers: boolean;

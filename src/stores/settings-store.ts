@@ -9,6 +9,7 @@ const DEFAULT_CONFIG: AppConfig = {
     fontSize: 16,
     fontFamily: 'system',
     maxWidth: '80%',
+    maxWidthMemory: { px: 800, percent: 80 },
     lineHeight: 1.75,
     wordWrap: 'soft',
     showLineNumbers: true,

@@ -322,56 +322,6 @@
   font-size: 0.9em;
 }
 
-/* ===== Slider 滑块控件 ===== */
-.settings-slider-wrapper {
-  display: flex;
-  align-items: center;
-  gap: var(--lanismd-spacing-md);
-  flex-shrink: 0;
-}
-
-.settings-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 140px;
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(
-    to right,
-    var(--lanismd-accent) 0%,
-    var(--lanismd-accent) var(--slider-percent, 50%),
-    var(--lanismd-text-muted) var(--slider-percent, 50%),
-    var(--lanismd-text-muted) 100%
-  );
-  outline: none;
-  cursor: pointer;
-}
-
-.settings-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background-color: var(--lanismd-accent);
-  border: 2px solid #ffffff;
-  box-shadow: var(--lanismd-shadow-sm);
-  cursor: pointer;
-  transition: transform var(--lanismd-transition-fast);
-}
-
-.settings-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
-}
-
-.settings-slider-value {
-  min-width: 48px;
-  text-align: right;
-  font-size: var(--lanismd-font-size-sm);
-  font-variant-numeric: tabular-nums;
-  color: var(--lanismd-editor-text);
-}
-
 /* ===== MaxWidth 宽度设置组合控件 ===== */
 .settings-max-width-control {
   display: flex;
@@ -496,6 +446,7 @@
 
 .settings-number-input {
   width: 40px;
+  padding: 0;
   text-align: center;
   border: none;
   outline: none;
