@@ -1168,3 +1168,101 @@
 .settings-ai-skill-card-op.is-danger:hover {
   color: var(--lanismd-danger);
 }
+
+/* ===== 代码块外观样式选择器（缩略图卡片） =====
+ * 与「内置主题」的文字标签不同，这里是带示意图的卡片：
+ * 缩略图由 SettingsDialog 里的内联 SVG 绘制，颜色全部取自当前主题变量，
+ * 因此深浅色主题切换后示意图会自动跟着变。 */
+
+.settings-cb-style-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lanismd-spacing-lg);
+}
+
+.settings-cb-style-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lanismd-spacing-sm);
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--lanismd-text-muted);
+  transition: color var(--lanismd-transition-fast);
+}
+
+.settings-cb-style-thumb {
+  display: block;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: var(--lanismd-radius-lg);
+  background: var(--lanismd-code-bg);
+  transition:
+    border-color var(--lanismd-transition-fast),
+    box-shadow var(--lanismd-transition-fast);
+}
+
+.settings-cb-style-item:hover .settings-cb-style-thumb {
+  border-color: var(--lanismd-editor-border);
+}
+
+.settings-cb-style-item.selected .settings-cb-style-thumb {
+  border-color: var(--lanismd-accent);
+  box-shadow: 0 0 0 3px var(--lanismd-accent-light);
+}
+
+.settings-cb-style-label {
+  font-size: var(--lanismd-font-size-sm);
+}
+
+.settings-cb-style-item.selected .settings-cb-style-label {
+  color: var(--lanismd-accent);
+  font-weight: 500;
+}
+
+/* --- 缩略图内部元素配色 --- */
+.settings-cb-thumb-svg {
+  display: block;
+  overflow: visible;
+}
+
+.settings-cb-thumb-block {
+  fill: var(--lanismd-code-bg);
+  stroke: var(--lanismd-editor-border);
+  stroke-width: 1;
+}
+
+.settings-cb-thumb-bar {
+  fill: var(--lanismd-editor-bg);
+  stroke: var(--lanismd-editor-border);
+  stroke-width: 1;
+}
+
+.settings-cb-thumb-token {
+  fill: var(--lanismd-text-muted);
+  opacity: 0.55;
+}
+
+.settings-cb-thumb-divider {
+  stroke: var(--lanismd-editor-border);
+  stroke-width: 1;
+}
+
+.settings-cb-thumb-line {
+  fill: var(--lanismd-text-muted);
+  opacity: 0.35;
+}
+
+.settings-cb-thumb-dot-red {
+  fill: var(--lanismd-codeblock-dot-red, #ff5f57);
+}
+
+.settings-cb-thumb-dot-yellow {
+  fill: var(--lanismd-codeblock-dot-yellow, #febc2e);
+}
+
+.settings-cb-thumb-dot-green {
+  fill: var(--lanismd-codeblock-dot-green, #28c840);
+}

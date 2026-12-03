@@ -33,7 +33,8 @@ const editorTheme = EditorView.theme({
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {
     background: 'var(--lanismd-cm-selection) !important',
   },
-  '.cm-activeLine': {
+  // 当前行/行号高亮仅在聚焦时生效，避免失焦后误导用户
+  '&.cm-focused .cm-activeLine': {
     backgroundColor: 'var(--lanismd-cm-line-active)',
   },
   '.cm-gutters': {
@@ -42,7 +43,7 @@ const editorTheme = EditorView.theme({
     border: 'none',
     paddingRight: '8px',
   },
-  '.cm-activeLineGutter': {
+  '&.cm-focused .cm-activeLineGutter': {
     backgroundColor: 'var(--lanismd-cm-gutter-active)',
     color: 'var(--lanismd-editor-text)',
   },

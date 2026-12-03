@@ -22,7 +22,10 @@
  */
 
 import type { Node } from '@milkdown/kit/prose/model';
-import type { NodeView, Decoration } from '@milkdown/kit/prose/view';
+import type { NodeView, Decoration, EditorView } from '@milkdown/kit/prose/view';
+
+/** 删除图标（移除整个代码块） */
+const deleteIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
 
 // ---------------------------------------------------------------------------
 // 会话级折叠状态管理
@@ -199,11 +202,15 @@ function animateExpand(wrapper: HTMLElement, callback?: () => void): void {
  *
  * @param originalNodeView 原始 codeBlockView 工厂返回的 NodeView
  * @param node 当前节点
+ * @param view ProseMirror EditorView（用于删除代码块节点）
+ * @param getPos 获取节点在文档中的位置（用于删除代码块节点）
  * @returns 包装后的 NodeView
  */
 export function wrapWithFold(
   originalNodeView: NodeView,
   node: Node,
+  view?: EditorView,
+  getPos?: () => number | undefined,
 ): NodeView {
   const foldId = generateFoldId();
   const folded = isFolded(foldId);
@@ -238,6 +245,12 @@ export function wrapWithFold(
   const linesLabel = document.createElement('span');
   linesLabel.className = `lanismd-fold-lines ${folded ? 'is-visible' : 'is-hidden'}`;
   linesLabel.textContent = getLinesText(node);
+
+  const deleteButton = document.createElement('button');
+  deleteButton.className = 'lanismd-cb-action-btn lanismd-cb-delete-btn';
+  deleteButton.type = 'button';
+  deleteButton.title = '删除代码块';
+  deleteButton.innerHTML = deleteIcon;
 
   // --- 查找并注入到工具栏 ---
 
@@ -281,6 +294,8 @@ export function wrapWithFold(
     if (languageButton && buttonGroup) {
       // 将语言按钮移到 button-group 的最前面（复制按钮之前）
       buttonGroup.insertBefore(languageButton, buttonGroup.firstChild);
+
+      buttonGroup.appendChild(deleteButton);
     }
   }
 
@@ -360,6 +375,19 @@ export function wrapWithFold(
     applyFoldState(!isFolded(foldId));
   });
 
+  // 极简悬浮样式：删除按钮点击事件，移除整个代码块节点。
+  // 通过 ProseMirror 事务删除，因此可以被撤销（Cmd/Ctrl+Z）。
+  deleteButton.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!view || !getPos) return;
+    const pos = getPos();
+    if (pos === undefined) return;
+    const currentNode = wrappedNodeView._currentNode;
+    view.dispatch(view.state.tr.delete(pos, pos + currentNode.nodeSize));
+    view.focus();
+  });
+
   // --- 挂钩 Milkdown 的视口回收机制，处理 remount 后注入丢失的问题 ---
   //
   // Milkdown 7.23 的 CodeMirrorBlock 内置了基于 IntersectionObserver 的回收逻辑：
@@ -409,7 +437,11 @@ export function wrapWithFold(
     dom: originalNodeView.dom,
     contentDOM: originalNodeView.contentDOM,
 
-    update(updatedNode: Node, decorations: readonly Decoration[], innerDecorations: unknown): boolean {
+    update(
+      updatedNode: Node,
+      decorations: readonly Decoration[],
+      innerDecorations: unknown,
+    ): boolean {
       const result = originalNodeView.update?.(updatedNode, decorations, innerDecorations as never);
       if (result) {
         wrappedNodeView._currentNode = updatedNode;
@@ -433,6 +465,7 @@ export function wrapWithFold(
       // 清理注入的元素
       dotsContainer.remove();
       linesLabel.remove();
+      deleteButton.remove();
       // 如果有 wrapper，将子元素还原到原位后移除 wrapper
       if (foldContentWrapper && foldContentWrapper.parentNode) {
         while (foldContentWrapper.firstChild) {
@@ -447,9 +480,14 @@ export function wrapWithFold(
     },
 
     stopEvent(event: Event): boolean {
-      // 折叠按钮和圆点区域的事件由我们处理
+      // 删除按钮和圆点区域的事件由我们处理
       const target = event.target as HTMLElement | null;
-      if (target && (dotsContainer.contains(target) || linesLabel.contains(target))) {
+      if (
+        target &&
+        (dotsContainer.contains(target) ||
+          linesLabel.contains(target) ||
+          deleteButton.contains(target))
+      ) {
         return true;
       }
       return originalNodeView.stopEvent?.(event) ?? false;

@@ -292,10 +292,16 @@
 /* ===== CodeMirror host container ===== */
 .milkdown-editor-root .codemirror-host {
   background: var(--lanismd-code-bg);
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
 }
 
 .milkdown-editor-root .codemirror-host.hidden {
   display: none;
+}
+.milkdown-editor-root[data-code-block-style='minimal'] .codemirror-host,
+.milkdown-editor-root[data-code-block-style='minimal'] .codemirror-host .cm-editor {
+  border-radius: 6px;
 }
 
 /* ===== Preview panel ===== */
@@ -585,4 +591,174 @@
 .milkdown-editor-root .lanismd-fold-lines.is-hidden {
   opacity: 0;
   pointer-events: none;
+}
+
+/* ===== 极简悬浮样式（设置 -> 代码块 -> 外观样式 = 极简悬浮） =====
+ * 编辑器根节点 data-code-block-style="minimal" 时生效：
+ * 去掉顶部工具栏占位，改为悬浮在代码块上边缘之外、水平居中的横向操作条。
+ * hover 代码块时淡入，提供语言切换、折叠、复制、删除操作。
+ *
+ * 关键：操作条完全位于代码块上边缘之上（translateY 负向整条高度），
+ * 因此不会遮挡任何一行代码，只会覆盖上方节点的下沿空白处。
+ * 注意：Milkdown 代码块 NodeView 的根 DOM 是 <div class="milkdown-code-block">，
+ * 并非 [data-type='code_block'] / <code-block>，选择器必须以 .milkdown-code-block 为准。 */
+
+/* --- 容器建立定位上下文，供浮动操作条绝对定位 --- */
+.milkdown-editor-root[data-code-block-style='minimal'] .milkdown-code-block {
+  position: relative;
+}
+
+/* --- 工具栏改为代码块上方居中的横向浮动操作条 --- */
+.milkdown-editor-root[data-code-block-style='minimal'] .milkdown-code-block .tools,
+.milkdown-editor-root[data-code-block-style='minimal']
+  .milkdown-code-block
+  .tools[data-window-controls='macos'] {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  right: auto;
+  /* -100% 为操作条自身高度，再上移 6px 落在代码块上方的块间距里：
+     整条浮在代码块之外，不压住第一行代码，只覆盖上方节点下方的空白 */
+  transform: translate(-50%, calc(-100% - 6px));
+  z-index: 5;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: max-content;
+  max-width: none;
+  min-height: 0;
+  padding: 2px 4px;
+  gap: 2px;
+  background: var(--lanismd-tooltip-bg);
+  border: var(--lanismd-tooltip-border);
+  border-radius: var(--lanismd-tooltip-border-radius);
+  box-shadow: var(--lanismd-tooltip-shadow);
+  opacity: 0;
+  /* 隐藏用 visibility 而不用 pointer-events：visibility 可延时生效，
+     这样淡出期间操作条仍可点击，给指针留出「够得着」的时间；
+     生效瞬间即不可交互，不需要额外的 pointer-events 切换。 */
+  visibility: hidden;
+  transition:
+    opacity var(--lanismd-transition-normal),
+    visibility 0s linear var(--lanismd-cb-bar-hide-delay, 400ms);
+}
+
+/* 桥接操作条与代码块上边缘之间的 6px 缝隙，避免指针下移时闪烁。
+ * 同时重置 macOS 圆点装饰的 ::before（content/背景/尺寸），只保留透明桥接层。 */
+.milkdown-editor-root[data-code-block-style='minimal'] .milkdown-code-block .tools::before {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 6px;
+  bottom: auto;
+  transform: none;
+  background: none;
+}
+
+/* hover 代码块 / 块内或操作条内有焦点 / 折叠态 时显示操作条。
+ * 显示即时生效、隐藏延迟 400ms（见上方 transition），
+ * 让「移出代码块 -> 点按钮」这段路程不会因为浮条先消失而落空；
+ * .is-folded 是常显态，不参与这条延迟。 */
+.milkdown-editor-root[data-code-block-style='minimal'] .milkdown-code-block:hover .tools,
+.milkdown-editor-root[data-code-block-style='minimal'] .milkdown-code-block:focus-within .tools,
+.milkdown-editor-root[data-code-block-style='minimal'] .milkdown-code-block .tools:focus-within,
+.milkdown-editor-root[data-code-block-style='minimal'] .milkdown-code-block.is-folded .tools {
+  opacity: 1;
+  visibility: visible;
+  /* 出现不做延迟，只有消失延迟 */
+  transition:
+    opacity var(--lanismd-transition-fast),
+    visibility 0s;
+}
+
+/* 指针进入浮条时给一点底色反馈，避免白底浮条与页面背景糊在一起、
+ * 也提示「这一条是可以点的」 */
+.milkdown-editor-root[data-code-block-style='minimal'] .milkdown-code-block .tools:hover {
+  background: var(--lanismd-hover-bg);
+}
+
+/* --- 浮动条内按钮：统一 26px 高度，语言按钮保留文字 --- */
+.milkdown-editor-root[data-code-block-style='minimal'] .milkdown-code-block .copy-button,
+.milkdown-editor-root[data-code-block-style='minimal'] .milkdown-code-block .lanismd-cb-action-btn {
+  justify-content: center;
+  height: 26px;
+  padding: 0 6px;
+  gap: 0;
+}
+
+.milkdown-editor-root[data-code-block-style='minimal'] .milkdown-code-block .language-button {
+  height: 26px;
+  max-width: 96px;
+  padding: 0 8px;
+  border-radius: var(--lanismd-radius-sm);
+  /* 语言名过长时省略，避免操作条宽度失控 */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 语言选择弹层改为从操作条右下方展开（操作条浮在代码块之上） */
+.milkdown-editor-root[data-code-block-style='minimal']
+  .milkdown-code-block
+  .tools
+  .language-picker {
+  top: calc(100% + 4px) !important;
+  left: auto !important;
+  right: 0 !important;
+  margin-top: 0;
+}
+
+/* --- 极简样式下隐藏 macOS 圆点，行数标签仅折叠时显示 --- */
+.milkdown-editor-root[data-code-block-style='minimal'] .lanismd-window-dots {
+  display: none;
+}
+
+.milkdown-editor-root[data-code-block-style='minimal'] .lanismd-fold-lines {
+  display: none;
+}
+
+.milkdown-editor-root[data-code-block-style='minimal'] .is-folded .lanismd-fold-lines {
+  display: block;
+}
+
+/* --- 折叠/删除按钮：经典样式下隐藏，极简样式下显示 --- */
+.milkdown-editor-root .lanismd-cb-action-btn {
+  display: none;
+}
+
+.milkdown-editor-root[data-code-block-style='minimal'] .lanismd-cb-action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--lanismd-spacing-sm) 6px;
+  color: var(--lanismd-codeblock-copy-btn-color);
+  background: transparent;
+  border: none;
+  border-radius: var(--lanismd-radius-sm);
+  cursor: pointer;
+  transition: all var(--lanismd-transition-normal);
+  font-family: inherit;
+}
+
+.milkdown-editor-root[data-code-block-style='minimal'] .lanismd-cb-action-btn:hover {
+  color: var(--lanismd-codeblock-copy-btn-hover-color);
+  background: var(--lanismd-codeblock-copy-btn-hover-bg);
+}
+
+.milkdown-editor-root[data-code-block-style='minimal'] .lanismd-cb-delete-btn:hover {
+  color: var(--lanismd-danger);
+  background: var(--lanismd-danger-bg);
+}
+
+.milkdown-editor-root[data-code-block-style='minimal'] .lanismd-cb-action-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* --- 极简样式下隐藏懒加载占位工具栏 --- */
+.milkdown-editor-root[data-code-block-style='minimal'] .code-block-lazy-placeholder .tools {
+  display: none;
 }

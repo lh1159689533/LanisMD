@@ -187,8 +187,8 @@
 
 /* 竖排形态的图标与表格工具栏同尺寸 */
 .lanismd-board-block__toolbar--vertical .lanismd-board-block__toolbar-icon svg {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
 }
 
 /* 竖排形态下文案退化为 title 提示 */

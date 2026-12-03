@@ -88,11 +88,20 @@ const editorTheme = EditorView.theme({
     color: 'var(--lanismd-cm-gutter-text)',
     border: 'none',
   },
+  // 当前行/行号高亮仅在编辑器聚焦时生效，避免失焦后误导用户以为光标仍在代码块。
+  // 失焦时需显式置为透明：CodeMirror baseTheme 自带 &light/&dark 的默认当前行底色，
+  // 只给聚焦态写规则会让失焦代码块的第一行（默认光标所在行）露出该默认色。
   '.cm-activeLineGutter': {
+    backgroundColor: 'transparent',
+  },
+  '.cm-activeLine': {
+    backgroundColor: 'transparent',
+  },
+  '&.cm-focused .cm-activeLineGutter': {
     backgroundColor: 'var(--lanismd-cm-gutter-active)',
     color: 'var(--lanismd-cm-text)',
   },
-  '.cm-activeLine': {
+  '&.cm-focused .cm-activeLine': {
     backgroundColor: 'var(--lanismd-cm-line-active)',
   },
   '.cm-cursor, .cm-dropCursor': {

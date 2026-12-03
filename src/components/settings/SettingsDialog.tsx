@@ -122,6 +122,141 @@ const BUILTIN_THEME_ICONS: Record<BuiltinTheme | 'system', React.ReactNode> = {
   'bloom-verdant-dark': <TbFlower size={13} />,
 };
 
+// ---------------------------------------------------------------------------
+// CodeBlockStylePicker - 代码块外观样式选择（缩略图卡片）
+//
+// 纯 CSS/SVG 绘制的示意图，不依赖截图文件，跟随主题色变量自动适配深浅色。
+// 两张缩略图分别对应 CSS 中 data-code-block-style 的两个分支：
+//   classic = 代码块顶部占位的经典工具栏（macOS 圆点 + 语言 + 复制）
+//   minimal = 顶部无占位，操作条浮在代码块上方居中，hover 才出现
+// ---------------------------------------------------------------------------
+
+/** 代码块外观样式缩略图：与真实样式一一对应，避免纯文字描述不直观 */
+function CodeBlockStyleThumb({ variant }: { variant: 'classic' | 'minimal' }) {
+  const isMinimal = variant === 'minimal';
+
+  // 代码内容行：经典样式被工具栏顶下来，极简样式直接贴到块顶部
+  const codeLines = [
+    { y: isMinimal ? 14 : 40, width: 54 },
+    { y: isMinimal ? 25 : 51, width: 40 },
+    { y: isMinimal ? 36 : 62, width: 48 },
+  ];
+
+  return (
+    <svg
+      className="settings-cb-thumb-svg"
+      viewBox="0 0 132 76"
+      width={132}
+      height={76}
+      role="presentation"
+    >
+      {/* 代码块本体：高度随变体变化，极简样式因没有工具栏而更矮 */}
+      <rect
+        x={14}
+        y={isMinimal ? 8 : 6}
+        width={104}
+        height={isMinimal ? 60 : 62}
+        rx={5}
+        className="settings-cb-thumb-block"
+      />
+
+      {isMinimal ? (
+        /* --- 极简：操作条浮在代码块上方居中，不遮挡代码 --- */
+        <>
+          <rect x={40} y={0} width={52} height={13} rx={4} className="settings-cb-thumb-bar" />
+          <rect
+            x={45}
+            y={4.5}
+            width={10}
+            height={3.5}
+            rx={1.75}
+            className="settings-cb-thumb-token"
+          />
+          <rect
+            x={58}
+            y={4.5}
+            width={7}
+            height={3.5}
+            rx={1.75}
+            className="settings-cb-thumb-token"
+          />
+          <rect
+            x={68}
+            y={4.5}
+            width={7}
+            height={3.5}
+            rx={1.75}
+            className="settings-cb-thumb-token"
+          />
+          <rect
+            x={78}
+            y={4.5}
+            width={7}
+            height={3.5}
+            rx={1.75}
+            className="settings-cb-thumb-token"
+          />
+        </>
+      ) : (
+        /* --- 经典：顶部工具栏占位真实撑高代码块 --- */
+        <>
+          <circle cx={24} cy={17} r={2.4} className="settings-cb-thumb-dot-red" />
+          <circle cx={31} cy={17} r={2.4} className="settings-cb-thumb-dot-yellow" />
+          <circle cx={38} cy={17} r={2.4} className="settings-cb-thumb-dot-green" />
+          <rect x={88} y={14} width={12} height={5} rx={2.5} className="settings-cb-thumb-token" />
+          <rect x={104} y={14} width={7} height={5} rx={2.5} className="settings-cb-thumb-token" />
+          <line x1={14} y1={27} x2={118} y2={27} className="settings-cb-thumb-divider" />
+        </>
+      )}
+
+      {codeLines.map((line) => (
+        <rect
+          key={line.y}
+          x={25}
+          y={line.y}
+          width={line.width}
+          height={3.5}
+          rx={1.75}
+          className="settings-cb-thumb-line"
+        />
+      ))}
+    </svg>
+  );
+}
+
+/** 代码块外观样式选择器：缩略图 + 名称，选中态用强调色描边 */
+function CodeBlockStylePicker({
+  value,
+  onChange,
+}: {
+  value: 'classic' | 'minimal';
+  onChange: (value: 'classic' | 'minimal') => void;
+}) {
+  const options = [
+    { value: 'classic' as const, label: '经典工具栏', hint: '代码块顶部常驻工具栏' },
+    { value: 'minimal' as const, label: '极简悬浮', hint: '操作条浮在代码块上方，hover 显示' },
+  ];
+
+  return (
+    <div className="settings-cb-style-list">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          onClick={() => onChange(option.value)}
+          title={option.hint}
+          className={cn('settings-cb-style-item', value === option.value && 'selected')}
+        >
+          <span className="settings-cb-style-thumb">
+            <CodeBlockStyleThumb variant={option.value} />
+          </span>
+          <span className="settings-cb-style-label">{option.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const SECTIONS = [
   { id: 'general', label: '通用' },
   { id: 'appearance', label: '外观' },
@@ -164,7 +299,10 @@ function parseMaxWidth(value: number | string): { mode: MaxWidthMode; numericVal
   if (typeof value === 'string' && value.endsWith('%')) {
     return { mode: '%', numericValue: parseInt(value, 10) || 80 };
   }
-  return { mode: 'px', numericValue: typeof value === 'number' ? value : parseInt(value, 10) || 800 };
+  return {
+    mode: 'px',
+    numericValue: typeof value === 'number' ? value : parseInt(value, 10) || 800,
+  };
 }
 
 function MaxWidthControl({
@@ -580,6 +718,11 @@ export function SettingsDialog() {
 
                 {/* Code Block Settings */}
                 <div className="settings-section-title">代码块</div>
+                <label className="settings-item-label">外观样式</label>
+                <CodeBlockStylePicker
+                  value={config.editor.codeBlock?.style ?? 'classic'}
+                  onChange={(v) => setNestedConfig('editor.codeBlock.style', v)}
+                />
                 <div className="settings-item">
                   <label className="settings-item-label">字体大小</label>
                   <SettingsSlider
@@ -700,9 +843,7 @@ export function SettingsDialog() {
                       />
                     </div>
                     <div className="settings-item-hint">
-                      <p>
-                        插入附件选择"复制到资源目录"时，附件将被复制到当前文件同级的此目录中。
-                      </p>
+                      <p>插入附件选择"复制到资源目录"时，附件将被复制到当前文件同级的此目录中。</p>
                     </div>
                   </>
                 )}

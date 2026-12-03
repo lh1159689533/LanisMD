@@ -128,6 +128,8 @@ export function EditorCore() {
   const showLineNumbers = useSettingsStore(
     (s) => s.config.editor.codeBlock?.showLineNumbers !== false,
   );
+  // 代码块外观样式：classic=经典工具栏，minimal=极简悬浮操作条
+  const codeBlockStyle = useSettingsStore((s) => s.config.editor.codeBlock?.style ?? 'classic');
 
   useEffect(() => {
     const el = containerRef.current;
@@ -371,6 +373,7 @@ export function EditorCore() {
           ref={rootRef}
           className="milkdown-editor-root"
           data-show-line-numbers={showLineNumbers}
+          data-code-block-style={codeBlockStyle}
           data-immersive={immersiveReading || undefined}
           spellCheck={false}
           autoCorrect="off"

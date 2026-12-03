@@ -154,8 +154,8 @@ export function createLazyCodeBlockNodeView(
       currentInnerDecorations,
     );
 
-    // 用 wrapWithFold 包装（保持折叠功能）
-    upgradedNodeView = wrapWithFold(fullNodeView, currentNode);
+    // 用 wrapWithFold 包装（保持折叠功能，并传入 view/getPos 以支持删除代码块）
+    upgradedNodeView = wrapWithFold(fullNodeView, currentNode, view, getPos);
 
     // 就地升级策略：
     // ProseMirror 缓存了 nodeView.dom 引用（即 container），不能替换它。
