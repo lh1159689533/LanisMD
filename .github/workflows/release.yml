@@ -55,6 +55,10 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install
 
+      # 校验自定义 NSIS 模板：渲染占位符并检查块配对、回调与语言字符串
+      - name: Validate NSIS template
+        run: pnpm check:nsis
+
       # v1 才完整支持 Tauri 2 的 updater：自动生成并合并多平台 latest.json
       - uses: tauri-apps/tauri-action@v1
         env:

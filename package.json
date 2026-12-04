@@ -1,7 +1,7 @@
 {
   "name": "lanismd",
   "private": true,
-  "version": "4.1.7",
+  "version": "4.1.8",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "format": "prettier --write .",
+    "check:nsis": "node scripts/check-nsis.mjs",
     "format:check": "prettier --check ."
   },
   "dependencies": {
