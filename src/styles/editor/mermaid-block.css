@@ -6,7 +6,8 @@
 /* ===== 容器 ===== */
 .milkdown-editor-root .lanismd-mermaid-block {
   position: relative;
-  margin: 1em 0;
+  /* 与代码块容器共用同一间距变量，保证相邻块的视觉节奏一致 */
+  margin: var(--lanismd-codeblock-margin, 1.2em 0);
   border: 1px solid var(--lanismd-border-color);
   border-radius: var(--lanismd-radius-lg);
   background: var(--lanismd-mermaid-bg, transparent);

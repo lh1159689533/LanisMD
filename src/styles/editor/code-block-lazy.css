@@ -7,7 +7,8 @@
 
 .code-block-lazy-placeholder {
   position: relative;
-  margin: 0.75rem 0;
+  /* 块间距统一由 code-block.css 的容器规则提供（--lanismd-codeblock-margin），
+   * 此处不再单独设置，避免占位态与升级态间距不一致导致滚动时视觉跳动 */
   border-radius: var(--lanismd-cm-radius, 8px);
   background-color: var(--lanismd-cm-bg, #1e1e2e);
   border: 1px solid var(--lanismd-cm-border, rgba(255, 255, 255, 0.06));

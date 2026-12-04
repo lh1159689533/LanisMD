@@ -111,7 +111,9 @@ const editorTheme = EditorView.theme({
     {
       background: 'var(--lanismd-cm-selection) !important',
     },
-  '.cm-matchingBracket, .cm-nonmatchingBracket': {
+  // 括号匹配高亮仅在聚焦时生效：失焦代码块的默认光标位于文档开头，
+  // 若不限定 .cm-focused，首个括号及其配对括号会一直显示高亮。
+  '&.cm-focused .cm-matchingBracket, &.cm-focused .cm-nonmatchingBracket': {
     backgroundColor: 'var(--lanismd-cm-bracket-match)',
     outline: '1px solid var(--lanismd-cm-bracket-outline)',
   },

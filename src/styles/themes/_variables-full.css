@@ -247,7 +247,7 @@
   --lanismd-code-bg: #f6f8fa;
   --lanismd-code-toolbar-bg: #f0f2f5;
   --lanismd-codeblock-border-radius: var(--lanismd-radius-lg);
-  --lanismd-codeblock-margin: 1em 0;
+  --lanismd-codeblock-margin: 1.2em 0;
 
   /* === 代码块工具栏 === */
   --lanismd-codeblock-toolbar-height: 36px;

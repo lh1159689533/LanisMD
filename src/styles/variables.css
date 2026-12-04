@@ -330,7 +330,9 @@
 
   /* 容器 */
   --lanismd-codeblock-border-radius: var(--lanismd-radius-lg);
-  --lanismd-codeblock-margin: 1em 0;
+  /* 块上下间距 1.2em：上下相邻代码块之间取两次 margin 的较大值而非相加，
+     因此视觉缝隙 = 1.2em * 字号，约 19px，与段落/标题间距同量级 */
+  --lanismd-codeblock-margin: 1.2em 0;
   --lanismd-codeblock-padding: 0;
 
   /* 工具栏 */
