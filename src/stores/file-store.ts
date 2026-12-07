@@ -191,6 +191,9 @@ export const useFileStore = create<FileState>()((set, get) => ({
     set({ currentFile: null, saveStatus: 'idle' });
     // 用户主动关闭文件 → 清空会话快照中的文件
     useSessionStore.getState().setLastFile(null);
+    // 同时清空编辑器的大纲数据，避免切换文件夹后旧文件的大纲残留
+    useEditorStore.getState().updateOutline([]);
+    useEditorStore.getState().setActiveHeadingId(null);
   },
 
   updateFilePath: (newPath: string, newName: string) => {

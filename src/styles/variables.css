@@ -606,23 +606,24 @@
   /* ===============================================
    * 大纲样式（原有）
    * =============================================== */
-  --lanismd-outline-text: #475569;
-  --lanismd-outline-hover-bg: rgba(0, 0, 0, 0.04);
-  --lanismd-outline-active-bg: rgba(37, 99, 235, 0.08);
-  --lanismd-outline-active-text: #2563eb;
+  /* 颜色类变量引用语义化主题变量，随主题自动切换，避免硬编码导致暗色主题不适配 */
+  --lanismd-outline-text: var(--lanismd-sidebar-text);
+  --lanismd-outline-hover-bg: var(--lanismd-sidebar-hover);
+  --lanismd-outline-active-bg: var(--lanismd-sidebar-active);
+  --lanismd-outline-active-text: var(--lanismd-sidebar-active-text, var(--lanismd-accent));
   --lanismd-outline-indent: 12px;
-  --lanismd-outline-marker-color: #94a3b8;
+  --lanismd-outline-marker-color: var(--lanismd-text-muted, #94a3b8);
 
   /* 连线样式 */
   --lanismd-outline-line-display: none;
   --lanismd-outline-line-style: solid;
-  --lanismd-outline-line-color: #e0e0e0;
+  --lanismd-outline-line-color: var(--lanismd-border-color);
   --lanismd-outline-line-width: 1px;
 
   /* 展开器 */
   --lanismd-outline-expander-display: none;
   --lanismd-outline-expander-content: '›';
-  --lanismd-outline-expander-color: #666;
+  --lanismd-outline-expander-color: var(--lanismd-text-muted, #666);
 
   /* 层级样式 */
   --lanismd-outline-l1-font-size: 14px;

@@ -247,20 +247,38 @@ export function Sidebar() {
   }, [editorMode, sidebarPanel, outline, currentFile?.content]);
 
   // 当 activeHeadingId 变化时，自动滚动大纲面板使激活项可见
+  // 注意：真正的滚动容器是 .sidebar-content-inner（overflow: auto），
+  // 而 outlinePanelRef 指向的 .outline-panel 自身不可滚动，
+  // 使用 scrollIntoView 会连带滚动所有祖先，行为不可控。
+  // 因此改为直接计算相对滚动容器的偏移，仅滚动大纲面板本身。
   const outlinePanelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!activeHeadingId || sidebarPanel !== 'outline') return;
     const panel = outlinePanelRef.current;
     if (!panel) return;
 
-    const activeEl = panel.querySelector(`[data-heading-id="${activeHeadingId}"]`);
-    if (activeEl) {
-      // 只在激活项不在可见区域时才滚动
-      const panelRect = panel.getBoundingClientRect();
-      const elRect = activeEl.getBoundingClientRect();
-      if (elRect.top < panelRect.top || elRect.bottom > panelRect.bottom) {
-        activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
+    const activeEl = panel.querySelector<HTMLElement>(
+      `[data-heading-id="${activeHeadingId}"]`,
+    );
+    if (!activeEl) return;
+
+    // 定位真正的滚动容器（.sidebar-content-inner）
+    const scrollContainer = panel.parentElement;
+    if (!scrollContainer) return;
+
+    const containerRect = scrollContainer.getBoundingClientRect();
+    const elRect = activeEl.getBoundingClientRect();
+
+    // 激活项超出滚动容器可视区域时，平滑滚动使其回到视野内
+    let targetTop: number | null = null;
+    if (elRect.top < containerRect.top) {
+      targetTop = scrollContainer.scrollTop + elRect.top - containerRect.top - 8;
+    } else if (elRect.bottom > containerRect.bottom) {
+      targetTop = scrollContainer.scrollTop + elRect.bottom - containerRect.bottom + 8;
+    }
+
+    if (targetTop !== null) {
+      scrollContainer.scrollTo({ top: targetTop, behavior: 'smooth' });
     }
   }, [activeHeadingId, sidebarPanel]);
 
