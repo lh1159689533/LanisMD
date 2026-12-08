@@ -190,9 +190,9 @@ Var LanisVersionCompare
 
 ; 按 DPI 选中的尺寸释放对应 Logo 位图（避免运行时缩放导致锯齿）
 !macro LanisExtractLogo _size
-  If: $LanisLogoSize = ${_size}
+  ${If} $LanisLogoSize = ${_size}
     File "/oname=$PLUGINSDIR\lanis-logo.bmp" "${LANISMD_NSIS_DIR}\assets\logo-${_size}.bmp"
-  EndIf
+  ${EndIf}
 !macroend
 
 ; ---------------------------------------------------------------------------
