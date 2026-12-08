@@ -8,10 +8,13 @@
   position: relative;
   /* 与代码块容器共用同一间距变量，保证相邻块的视觉节奏一致 */
   margin: var(--lanismd-codeblock-margin, 1.2em 0);
-  border: 1px solid var(--lanismd-border-color);
+  /* 边框跟主题走（bloom / sepia 等主题只覆盖 editor-border） */
+  border: 1px solid var(--lanismd-editor-border, var(--lanismd-border-color));
   border-radius: var(--lanismd-radius-lg);
+  /* 容器底色与画布同色，图表由 Mermaid 自己着色，避免出现白色卡片 */
   background: var(--lanismd-mermaid-bg, transparent);
-  transition: border-color var(--lanismd-transition-normal),
+  transition:
+    border-color var(--lanismd-transition-normal),
     box-shadow var(--lanismd-transition-normal);
   overflow: hidden;
 }
@@ -22,11 +25,7 @@
 
 .milkdown-editor-root .lanismd-mermaid-block.is-selected {
   border-color: var(--lanismd-mermaid-primary, var(--lanismd-accent));
-  box-shadow: 0 0 0 2px
-    rgba(
-      var(--lanismd-accent-rgb, 37, 99, 235),
-      0.15
-    );
+  box-shadow: 0 0 0 2px rgba(var(--lanismd-accent-rgb, 37, 99, 235), 0.15);
 }
 
 .milkdown-editor-root .lanismd-mermaid-block.is-editing {
@@ -48,7 +47,8 @@
   box-shadow: var(--lanismd-tooltip-shadow);
   opacity: 0;
   visibility: hidden;
-  transition: opacity var(--lanismd-transition-normal),
+  transition:
+    opacity var(--lanismd-transition-normal),
     visibility var(--lanismd-transition-normal);
   pointer-events: none;
 }
@@ -79,7 +79,8 @@
   font-family: var(--lanismd-font-ui);
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--lanismd-transition-fast),
+  transition:
+    background var(--lanismd-transition-fast),
     color var(--lanismd-transition-fast);
   line-height: 1;
 }
@@ -126,6 +127,8 @@
   max-width: 100%;
   height: auto;
   cursor: zoom-in;
+  /* SVG 自身不铺底色，画布由页面主题提供，放大/导出时保持同一底色 */
+  background: transparent;
 }
 
 .lanismd-mermaid-preview:empty {
@@ -188,13 +191,10 @@
   padding: var(--lanismd-spacing-lg);
   text-align: center;
   min-height: 40px;
-  background: var(--lanismd-sidebar-bg, rgba(0, 0, 0, 0.01));
-  border-top: 1px dashed var(--lanismd-border-color);
+  /* 与预览态、画布同一底色，避免编辑前后出现两种灰底 */
+  background: transparent;
+  border-top: 1px dashed var(--lanismd-editor-border, var(--lanismd-border-color));
   overflow-x: auto;
-}
-
-.dark .lanismd-mermaid-live-preview {
-  background: rgba(255, 255, 255, 0.02);
 }
 
 .lanismd-mermaid-live-preview svg {

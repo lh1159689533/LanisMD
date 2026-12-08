@@ -5,11 +5,19 @@
  * - 初始化和主题配置
  * - 异步渲染和错误处理
  * - LRU 缓存机制（最多 100 条）
+ *
+ * @changelog
+ * | 版本   | 变更说明                                             | 关联           |
+ * | v1.1.0 | 配色改为从当前主题变量派生，缓存键改用主题签名         | FEAT: 文本绘图 |
+ * /@changelog
+ *
+ * @author hhhuilli
  */
 
 import mermaid from 'mermaid';
 import type { MermaidRenderResult } from './types';
 import { CACHE_MAX_SIZE } from './types';
+import { resolveMermaidPalette } from './colors';
 
 // ---------------------------------------------------------------------------
 // 缓存
@@ -23,7 +31,7 @@ function hashCode(str: string): string {
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
     const char = str.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
+    hash = (hash << 5) - hash + char;
     hash |= 0;
   }
   return String(hash);
@@ -58,55 +66,82 @@ function cleanupMermaidTempNode(id: string): void {
 // 初始化
 // ---------------------------------------------------------------------------
 
+/** 当前主题签名，主题切换后用于失效渲染缓存 */
+let currentSignature = '';
+
 /** 当前是否为暗色主题 */
 let currentIsDark = false;
 
 /**
  * 初始化 Mermaid 配置
- * @param isDark 是否为暗色主题
+ *
+ * 配色全部来自当前主题的 CSS 变量（见 colors.ts），不再写死冷灰色板：
+ * 画布 = 编辑器底色，节点 = 底色与文字色的低比例混合，子图 = 更淡的混合，
+ * 因此图表在任何主题下都与页面同色，不会出现白灰色块压在暖色页面上。
  */
-export function initMermaid(isDark: boolean): void {
-  currentIsDark = isDark;
+export function initMermaid(): void {
+  const palette = resolveMermaidPalette();
+  currentSignature = palette.signature;
+  currentIsDark = palette.isDark;
 
   mermaid.initialize({
     startOnLoad: false,
-    theme: isDark ? 'dark' : 'default',
+    theme: palette.isDark ? 'dark' : 'default',
     securityLevel: 'loose',
-    fontFamily: 'var(--lanismd-font-sans)',
-    themeVariables: isDark
-      ? {
-          // 暗色主题变量
-          primaryColor: '#4f6d7a',
-          primaryTextColor: '#e2e8f0',
-          primaryBorderColor: '#4a5568',
-          lineColor: '#718096',
-          secondaryColor: '#2d3748',
-          tertiaryColor: '#1a202c',
-          background: '#1a202c',
-          mainBkg: '#2d3748',
-          nodeBorder: '#4a5568',
-          clusterBkg: '#2d3748',
-          clusterBorder: '#4a5568',
-          titleColor: '#e2e8f0',
-          edgeLabelBackground: '#2d3748',
-        }
-      : {
-          // 亮色主题变量
-          primaryColor: '#e2e8f0',
-          primaryTextColor: '#1e293b',
-          primaryBorderColor: '#cbd5e1',
-          lineColor: '#64748b',
-          secondaryColor: '#f1f5f9',
-          tertiaryColor: '#f8fafc',
-          background: '#ffffff',
-          mainBkg: '#f1f5f9',
-          nodeBorder: '#cbd5e1',
-          clusterBkg: '#f8fafc',
-          clusterBorder: '#e2e8f0',
-          titleColor: '#0f172a',
-          edgeLabelBackground: '#ffffff',
-        },
+    fontFamily: palette.fontFamily,
+    themeVariables: {
+      // 画布与文字
+      background: palette.bg,
+      textColor: palette.text,
+      titleColor: palette.heading,
+      fontFamily: palette.fontFamily,
+      // 节点
+      primaryColor: palette.surface,
+      primaryTextColor: palette.text,
+      primaryBorderColor: palette.border,
+      secondaryColor: palette.surfaceAlt,
+      tertiaryColor: palette.bg,
+      mainBkg: palette.surface,
+      nodeBorder: palette.border,
+      nodeTextColor: palette.text,
+      // 连线与连线标签
+      lineColor: palette.line,
+      edgeLabelBackground: palette.bg,
+      labelTextColor: palette.text,
+      // 子图（subgraph）
+      clusterBkg: palette.clusterBkg,
+      clusterBorder: palette.border,
+      // 时序图 / 状态图 / 类图
+      actorBkg: palette.surface,
+      actorTextColor: palette.text,
+      actorBorder: palette.border,
+      actorLineColor: palette.line,
+      signalColor: palette.line,
+      signalTextColor: palette.text,
+      labelBoxBkgColor: palette.surface,
+      labelBoxBorderColor: palette.border,
+      loopTextColor: palette.text,
+      activationBkgColor: palette.surfaceAlt,
+      activationBorderColor: palette.border,
+      sequenceNumberColor: palette.bg,
+      altBackground: palette.surfaceAlt,
+      classText: palette.text,
+      // 注释块
+      noteBkgColor: palette.noteBg,
+      noteBorderColor: palette.border,
+      noteTextColor: palette.text,
+    },
   });
+}
+
+/** 当前主题是否为深色 */
+export function isDarkTheme(): boolean {
+  return currentIsDark;
+}
+
+/** 当前主题签名，主题管理据此判断配色是否真的变了 */
+export function getThemeSignature(): string {
+  return currentSignature;
 }
 
 // ---------------------------------------------------------------------------
@@ -124,8 +159,8 @@ export async function renderMermaid(code: string): Promise<MermaidRenderResult> 
     return { success: false, error: '代码为空' };
   }
 
-  // 检查缓存（加入主题标识避免缓存跨主题混淆）
-  const cacheKey = hashCode(`${currentIsDark ? 'd' : 'l'}:${trimmed}`);
+  // 检查缓存（主题签名进键，避免换主题后复用旧配色的 SVG）
+  const cacheKey = hashCode(`${currentSignature}:${trimmed}`);
   const cached = renderCache.get(cacheKey);
   if (cached) {
     // LRU：命中时删除再重新插入，保持最近使用的在末尾
