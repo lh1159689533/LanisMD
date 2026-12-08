@@ -10,6 +10,7 @@
  * | v1.1.0 | 移除复制/剪切/副本及转为子项图标               | REQ: 20261120-block-handle-menu TECH: 块手柄操作菜单 |
  * | v1.2.0 | 新增块类型字形；六点改为 2x3；移除加号与转为图标 | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
  * | v1.3.0 | 新增链接字形                                     | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
+ * | v1.4.0 | 新增思维导图字形，画板字形改为图形组合           | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
  * /@changelog
  *
  * @author hhhuilli
@@ -59,7 +60,8 @@ export const BLOCK_TYPE_ICONS = {
   divider: `${STROKE_SVG}<path d="M3 12h18"/><path d="M8 7h8M8 17h8" opacity="0.4"/></svg>`,
   diagram: `${STROKE_SVG}<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg>`,
   toc: `${STROKE_SVG}<path d="M4 6h16M8 12h12M8 18h12"/><circle cx="4.5" cy="12" r="0.6" fill="currentColor"/><circle cx="4.5" cy="18" r="0.6" fill="currentColor"/></svg>`,
-  board: `${STROKE_SVG}<rect x="3" y="9.5" width="6" height="5" rx="1"/><rect x="15" y="3.5" width="6" height="5" rx="1"/><rect x="15" y="15.5" width="6" height="5" rx="1"/><path d="M9 12h3M12 6v12M12 6h3M12 18h3"/></svg>`,
+  mindmap: `${STROKE_SVG}<rect x="2.5" y="9.5" width="6" height="5" rx="1"/><rect x="15.5" y="2.5" width="6" height="5" rx="1"/><rect x="15.5" y="9.5" width="6" height="5" rx="1"/><rect x="15.5" y="16.5" width="6" height="5" rx="1"/><path d="M8.5 12h2.5c1.2 0 1.6-.8 2-.8M11 12v-7c0-.6.3-.8.8-.8M11 12v7c0 .6.3.8.8.8"/></svg>`,
+  board: `${STROKE_SVG}<rect x="3" y="4" width="8" height="8" rx="1.5"/><circle cx="17" cy="8" r="4"/><path d="M4 17.5h7l-3.5 4z"/></svg>`,
   file: `${STROKE_SVG}<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/></svg>`,
   alert: `${STROKE_SVG}<circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12.5"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
   meta: `${STROKE_SVG}<path d="M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1"/></svg>`,

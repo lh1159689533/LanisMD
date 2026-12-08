@@ -3,7 +3,7 @@
  *
  * 飞书风格的块级操作手柄：手柄是一个整体，显示「当前块类型字形 + 六点」。
  * - 单击：高亮当前块并在右侧弹出块菜单（类型切换 / 在下方插入 / 删除）
- * - 按住拖动：改变块顺序（Milkdown BlockService 原有能力）
+ * - 按住拖动：改变块顺序（自绘拖拽，见 drag-session.ts）
  *
  * 使用 @milkdown/kit/plugin/block 的 BlockProvider 定位手柄。
  *
@@ -16,6 +16,8 @@
  * | v1.4.0 | 按节点实际矩形定位，兼容无布局盒的 NodeView    | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
  * | v1.5.0 | 高亮改为 DOM 矩形覆盖层；菜单关闭不再隐藏手柄   | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
  * | v1.5.1 | 修复：拖拽结束后放置指示线残留                 | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
+ * | v1.6.0 | 拖拽期间正文左右留白区也作为放置区域           | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
+ * | v2.0.0 | 拖拽改为自绘：卡片跟随、占位框、自动滚动与动画 | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
  * /@changelog
  *
  * @author hhhuilli
@@ -23,7 +25,6 @@
 
 import type { ActiveNode } from '@milkdown/kit/plugin/block';
 import { BlockProvider, block } from '@milkdown/kit/plugin/block';
-import { dropIndicatorState } from '@milkdown/kit/plugin/cursor';
 import type { Ctx } from '@milkdown/kit/ctx';
 import type { EditorView } from '@milkdown/kit/prose/view';
 
@@ -31,13 +32,22 @@ import { closeActiveMenu } from '../context-menu/renderer';
 
 import { getBlockKind, getBlockKindIcon } from './block-type';
 import { handleDebug } from './debug';
+import { startBlockDrag } from './drag-session';
+import type { BlockDragSession } from './drag-session';
 import { createBlockHandle } from './dom';
+import { blockDragPlugin } from './drop-placeholder';
 import { getNodeRect } from './geometry';
 import { openBlockMenu } from './menu';
-import { highlightBlock, setHandleFrozen } from './state-plugin';
+import {
+  blockHandlePlugin as handleStatePlugin,
+  highlightBlock,
+  setHandleFrozen,
+} from './state-plugin';
 
 export { block };
-export { blockHandlePlugin } from './state-plugin';
+
+/** 手柄相关的 ProseMirror 插件：状态（冻结/高亮）与拖拽反馈装饰 */
+export const blockHandlePlugin = [handleStatePlugin, blockDragPlugin];
 
 /** 单击与拖拽的位移阈值（像素）；拖拽本身不会产生 click，这里做二次兜底 */
 const CLICK_MOVE_THRESHOLD = 4;
@@ -60,6 +70,8 @@ export function configureBlock(ctx: Ctx) {
   let lastMenuCloseAt = 0;
   let pressPoint: { x: number; y: number } | null = null;
   let pressClosedMenu = false;
+  /** 当前的拖拽会话（按下手柄即创建，越过阈值才真正拖拽） */
+  let dragSession: BlockDragSession | null = null;
 
   /** 手柄跟随到新块时刷新类型字形 */
   const syncBlockKind = (active: ActiveNode) => {
@@ -125,17 +137,51 @@ export function configureBlock(ctx: Ctx) {
     });
   };
 
-  // mousedown 上不做 preventDefault/stopPropagation，保证 BlockService 能收到事件并
-  // 建立拖拽所需的 NodeSelection 与 dataTransfer slice。
+  // 拖拽改为自绘后不再依赖原生 dragstart，这里阻止默认行为，避免按住移动时选中正文文字。
+  // 不 stopPropagation：BlockService 仍需在 mousedown 上建立 NodeSelection。
   handleEl.addEventListener('mousedown', (e) => {
+    e.preventDefault();
     pressPoint = { x: e.clientX, y: e.clientY };
     const closing = menuOpen;
     pressClosedMenu = closing || performance.now() - lastMenuCloseAt < REOPEN_GUARD_MS;
     if (closing) closeActiveMenu();
-    // 按下即解除冻结：拖拽期间必须让 pointermove 继续分发给 BlockService
     if (currentView) setHandleFrozen(currentView, false);
     handleDebug('mousedown', { closing, x: e.clientX, y: e.clientY });
   });
+
+  handleEl.addEventListener('pointerdown', (e) => {
+    const view = currentView;
+    const active = blockProvider?.active;
+    if (e.button !== 0 || !view || !view.editable || !active) return;
+    dragSession?.abort();
+    const kind = getBlockKind(view, active);
+    const session = startBlockDrag({
+      view,
+      active,
+      handleEl,
+      event: e,
+      kind: { icon: getBlockKindIcon(kind.id), label: kind.label },
+      onStart: () => {
+        if (menuOpen) closeActiveMenu();
+        setHandleFrozen(view, true);
+      },
+      onEnd: (started) => {
+        if (started) setHandleFrozen(view, false);
+        if (dragSession === session) dragSession = null;
+      },
+    });
+    dragSession = session;
+  });
+
+  // BlockProvider 初始化时会把手柄设为 draggable，这里兜底拦截原生拖拽
+  handleEl.addEventListener(
+    'dragstart',
+    (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
 
   handleEl.addEventListener('click', (e) => {
     const moved =
@@ -147,29 +193,6 @@ export function configureBlock(ctx: Ctx) {
     pressClosedMenu = false;
     if (moved || closedByThisPress || menuOpen) return;
     openMenu();
-  });
-
-  handleEl.addEventListener('dragstart', (e) => {
-    handleDebug('dragstart', {
-      activeNode: blockProvider?.active?.node?.type.name,
-      activePos: blockProvider?.active?.$pos?.pos,
-      selection: currentView?.state.selection.toJSON().type,
-      hasDataTransfer: !!e.dataTransfer,
-    });
-    if (menuOpen) closeActiveMenu();
-    if (currentView) setHandleFrozen(currentView, false);
-    // 代码块等 NodeView 的根节点是 display: contents，没有布局盒，
-    // BlockService 的 setDragImage(activeEl) 会被浏览器忽略；先给一个已渲染的元素兜底
-    if (e.dataTransfer) e.dataTransfer.setDragImage(handleEl, 0, 0);
-  });
-
-  handleEl.addEventListener('dragend', () => {
-    handleDebug('dragend', { dragging: !!currentView?.dragging });
-    // 放置指示线只在 view.dom 收到 drop/dragend 后延迟 30ms 隐藏，且期间一旦再收到
-    // dragover 就放弃隐藏。WebKit 在松手后仍可能补发一次 dragover，导致隐藏被取消；
-    // 而 dragend 只派发在拖拽源（手柄，位于 view.dom 之外）上，指示线插件收不到。
-    // dragend 是整个拖拽的最后一个事件，在这里兜底清除即可。
-    ctx.set(dropIndicatorState.key, null);
   });
 
   ctx.set(block.key, {
@@ -196,12 +219,12 @@ export function configureBlock(ctx: Ctx) {
       const showHandle = provider.show;
       const hideHandle = provider.hide;
       provider.show = (active: ActiveNode) => {
-        if (menuOpen) return;
+        if (menuOpen || dragSession?.isDragging) return;
         syncBlockKind(active);
         showHandle(active);
       };
       provider.hide = () => {
-        if (menuOpen) return;
+        if (menuOpen || dragSession?.isDragging) return;
         hideHandle();
       };
 
@@ -210,9 +233,15 @@ export function configureBlock(ctx: Ctx) {
       return {
         update: () => {
           provider.update();
+          // 拖拽由自绘会话负责，关闭 BlockProvider 开启的原生拖拽
+          requestAnimationFrame(() => {
+            handleEl.draggable = false;
+          });
         },
         destroy: () => {
           if (menuOpen) closeActiveMenu();
+          dragSession?.abort();
+          dragSession = null;
           document.body.classList.remove(MENU_OPEN_CLASS);
           provider.destroy();
           handleEl.remove();

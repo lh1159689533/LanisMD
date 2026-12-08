@@ -71,6 +71,24 @@ class FileService {
     return invoke<string>('save_image_bytes_to_assets', { data: Array.from(data), fileName, docPath });
   }
 
+  /**
+   * 保存 AI 对话的图片附件到应用数据目录，返回绝对路径。
+   */
+  async saveChatImage(data: Uint8Array, mimeType: string, fileName: string): Promise<string> {
+    return invoke<string>('save_chat_image', {
+      data: Array.from(data),
+      mimeType,
+      fileName,
+    });
+  }
+
+  /**
+   * 批量删除 AI 对话的图片附件文件。
+   */
+  async deleteChatImages(paths: string[]): Promise<void> {
+    await invoke<void>('delete_chat_images', { paths });
+  }
+
   /** 移动文件到目标目录，返回新路径 */
   async moveFile(sourcePath: string, targetDir: string): Promise<string> {
     return invoke<string>('move_file', {

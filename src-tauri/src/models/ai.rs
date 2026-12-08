@@ -70,11 +70,56 @@ pub enum KeySource {
     None,
 }
 
+/// 聊天消息内容：纯文本或内容块数组（文本 + 图片）
+///
+/// 使用 `#[serde(untagged)]` 兼容两种形态：
+/// - `"content": "..."`（纯文本）
+/// - `"content": [ { "type": "text", "text": "..." }, { "type": "image", "source": {...} } ]`
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(untagged)]
+pub enum ChatContent {
+    Text(String),
+    Parts(Vec<ContentPart>),
+}
+
+impl ChatContent {
+    /// 纯文本内容；多模态时返回 None
+    pub fn as_text(&self) -> Option<&str> {
+        match self {
+            ChatContent::Text(t) => Some(t),
+            ChatContent::Parts(_) => None,
+        }
+    }
+}
+
+/// 多模态内容块
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ContentPart {
+    /// 文本块
+    Text { text: String },
+    /// 图片块：base64 编码的图片数据 + MIME 类型
+    Image {
+        /// data URL 格式：`data:image/png;base64,...`（前端直接透传）
+        source: ImageSource,
+    },
+}
+
+/// 图片数据源（前端以 data URL 形式传入）
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct ImageSource {
+    /// data URL 前缀中的 MIME 类型，如 `image/png`
+    pub mime_type: String,
+    /// base64 编码的图片数据（不含 `data:` 前缀）
+    pub data: String,
+}
+
 /// 聊天消息
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ChatMessage {
     pub role: String,
-    pub content: String,
+    pub content: ChatContent,
 }
 
 /// 前端发起 chat 请求的载荷

@@ -8,6 +8,7 @@
  * | 版本   | 变更说明                           | 关联                                               |
  * | v1.0.0 | 初始实现：块类型识别与类型字形映射 | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化 |
  * | v1.1.0 | 新增：整段都是链接的段落识别为链接 | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化 |
+ * | v1.2.0 | 新增：按画板数据形态区分思维导图与画板 | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化 |
  * /@changelog
  *
  * @author hhhuilli
@@ -51,6 +52,7 @@ export const BLOCK_KIND_LABELS: Record<BlockKindId, string> = {
   diagram: '文本绘图',
   toc: '目录',
   board: '画板',
+  mindmap: '思维导图',
   file: '附件',
   alert: '提示块',
   meta: '文档属性',
@@ -86,6 +88,33 @@ function isLinkParagraph(node: Node): boolean {
   return hasLink && allLinked;
 }
 
+/**
+ * 读取画板块的数据形态。
+ *
+ * 形态只存在于 base64(JSON) 数据串的 mode 字段里，节点属性上没有冗余，因此这里
+ * 只做最小解析：解不开时按导图处理，与画板自身的解码回落保持一致。
+ * 不直接复用画板的 decode：它会构造默认思维导图内容，为了取一个字段就加载 Plait 数据工厂并不划算。
+ */
+function readBoardMode(node: Node): BlockKindId {
+  const text = typeof node.attrs.data === 'string' ? node.attrs.data.trim() : '';
+  if (!text) return 'mindmap';
+  try {
+    const binary = atob(text);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const payload = JSON.parse(new TextDecoder().decode(bytes)) as {
+      mode?: string;
+      children?: { type?: string }[];
+    };
+    if (payload.mode === 'board') return 'board';
+    if (payload.mode === 'mindmap') return 'mindmap';
+    // 旧数据可能缺少 mode：导图的根元素类型为 mind
+    return payload.children?.some((child) => child?.type === 'mind') ? 'mindmap' : 'board';
+  } catch {
+    return 'mindmap';
+  }
+}
+
 /** 已解析块的类型 */
 function kindOfResolved(block: ResolvedBlock): BlockKindId {
   if (block.listCtx) {
@@ -100,6 +129,7 @@ function kindOfResolved(block: ResolvedBlock): BlockKindId {
     const level = Math.min(6, Math.max(1, Number(node.attrs.level) || 1));
     return `heading${level}` as BlockKindId;
   }
+  if (name === 'board_block') return readBoardMode(node);
   if (name === 'code_block') return node.attrs.language === 'mermaid' ? 'diagram' : 'code';
   if (name === 'blockquote') return node.attrs.alertType ? 'alert' : 'quote';
   if (name === 'paragraph' && isLinkParagraph(node)) return 'link';

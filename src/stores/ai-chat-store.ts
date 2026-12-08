@@ -23,6 +23,7 @@ import { create } from 'zustand';
 
 import { loadChatState, scheduleSaveChatState } from '@/services/ai/chat-persistence';
 import { getHistoryCutoff, onRetentionDaysChange } from '@/services/ai/history-retention';
+import { fileService } from '@/services/tauri';
 import type { AiChatAttachment, AiChatTurn, AiConversation } from '@/types/ai';
 
 /** 输入区草稿 */
@@ -37,6 +38,27 @@ export interface AiChatDraft {
 }
 
 const EMPTY_DRAFT: AiChatDraft = { input: '', attachments: [] };
+
+/** 收集若干对话中所有图片附件的本地文件路径（用于删除时清理磁盘文件） */
+function collectImagePaths(conversations: AiConversation[]): string[] {
+  const paths: string[] = [];
+  for (const conversation of conversations) {
+    for (const turn of conversation.turns) {
+      for (const att of turn.attachments ?? []) {
+        if (att.kind === 'image' && att.filePath) paths.push(att.filePath);
+      }
+    }
+  }
+  return paths;
+}
+
+/** 删除图片附件对应的本地文件（后台执行，失败静默忽略） */
+function cleanupImageFiles(conversations: AiConversation[]): void {
+  const paths = collectImagePaths(conversations).filter(
+    (p) => !p.startsWith('blob:') && !p.startsWith('http'),
+  );
+  if (paths.length > 0) void fileService.deleteChatImages(paths).catch(() => {});
+}
 
 interface AiChatState {
   conversations: AiConversation[];
@@ -218,7 +240,18 @@ export const useAiChatStore = create<AiChatState>()((set, get) => ({
       const target = state.conversations.find((c) => c.id === id);
       const isEmpty = target ? target.turns.length === 0 : false;
       const drafts = { ...state.drafts };
-      if (isEmpty) delete drafts[id];
+      if (isEmpty) {
+        // 空对话删除时，清理草稿中已保存的图片附件文件
+        const draft = state.drafts[id];
+        if (draft) {
+          const paths = draft.attachments
+            .filter((a) => a.kind === 'image' && a.filePath)
+            .map((a) => a.filePath!)
+            .filter((p) => !p.startsWith('blob:') && !p.startsWith('http'));
+          if (paths.length > 0) void fileService.deleteChatImages(paths).catch(() => {});
+        }
+        delete drafts[id];
+      }
       return {
         openTabIds,
         activeId,
@@ -243,6 +276,8 @@ export const useAiChatStore = create<AiChatState>()((set, get) => ({
       const openTabIds = state.openTabIds.filter((t) => t !== id);
       const drafts = { ...state.drafts };
       delete drafts[id];
+      const target = state.conversations.find((c) => c.id === id);
+      if (target) cleanupImageFiles([target]);
       return {
         conversations: state.conversations.filter((c) => c.id !== id),
         openTabIds,
@@ -258,6 +293,8 @@ export const useAiChatStore = create<AiChatState>()((set, get) => ({
       const keep = state.conversations.filter(
         (c) => state.runningIds[c.id] || c.turns.length === 0,
       );
+      const removed = state.conversations.filter((c) => !keep.includes(c));
+      cleanupImageFiles(removed);
       const ids = new Set(keep.map((c) => c.id));
       const openTabIds = state.openTabIds.filter((id) => ids.has(id));
       return {
@@ -279,7 +316,10 @@ export const useAiChatStore = create<AiChatState>()((set, get) => ({
     set((state) => {
       const keepIds = state.activeId ? [...state.openTabIds, state.activeId] : state.openTabIds;
       const conversations = dropExpired(state.conversations, keepIds, state.runningIds);
-      return conversations.length === state.conversations.length ? state : { conversations };
+      if (conversations.length === state.conversations.length) return state;
+      const removed = state.conversations.filter((c) => !conversations.includes(c));
+      cleanupImageFiles(removed);
+      return { conversations };
     }),
 
   setDraftSkills: (id, skillIds) =>
@@ -320,6 +360,14 @@ export const useAiChatStore = create<AiChatState>()((set, get) => ({
     set((state) => {
       const draft = state.drafts[id];
       if (!draft) return state;
+      const target = draft.attachments.find((a) => a.id === attachmentId);
+      // 移除图片附件时同步删除磁盘上的图片文件，避免孤儿文件
+      if (target?.kind === 'image' && target.filePath) {
+        const p = target.filePath;
+        if (!p.startsWith('blob:') && !p.startsWith('http')) {
+          void fileService.deleteChatImages([p]).catch(() => {});
+        }
+      }
       return {
         drafts: {
           ...state.drafts,

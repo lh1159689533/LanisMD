@@ -689,6 +689,58 @@
   color: var(--lanismd-editor-text);
 }
 
+/* 图片附件卡片：图标 + 文件名，hover 浮出大图预览 */
+.lanismd-ai-chat-image-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 4px 0 7px;
+  border: 1px solid var(--lanismd-editor-border);
+  border-radius: 5px;
+  font-size: 11px;
+  color: var(--lanismd-sidebar-text);
+  background-color: var(--lanismd-editor-bg);
+  cursor: default;
+}
+
+.lanismd-ai-chat-image-chip-icon {
+  flex-shrink: 0;
+  color: var(--lanismd-ai-accent);
+}
+
+.lanismd-ai-chat-image-chip .lanismd-ai-chat-chip-label {
+  max-width: 160px;
+}
+
+.lanismd-ai-chat-bubble > .lanismd-ai-chat-image-chip {
+  margin-right: 6px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* hover 时浮出的大图预览弹层（fixed 定位，坐标由组件按视口计算） */
+.lanismd-ai-chat-image-preview {
+  z-index: 30;
+  display: flex;
+  padding: 4px;
+  border: 1px solid var(--lanismd-editor-border);
+  border-radius: 8px;
+  background-color: var(--lanismd-editor-bg);
+  box-shadow: var(--lanismd-ai-popup-shadow);
+  pointer-events: none;
+}
+
+.lanismd-ai-chat-image-preview img {
+  display: block;
+  max-width: 280px;
+  max-height: 240px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
 /* ---------------------------------------------------------------------- */
 /* 输入区                                                                  */
 /* ---------------------------------------------------------------------- */
@@ -847,6 +899,31 @@ body.lanismd-ai-chat-resizing {
   align-items: center;
   gap: 2px;
   min-width: 0;
+}
+
+/* 输入区添加图片按钮 */
+.lanismd-ai-chat-image-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--lanismd-sidebar-text);
+  transition:
+    background-color var(--lanismd-transition-normal),
+    color var(--lanismd-transition-normal);
+}
+
+.lanismd-ai-chat-image-btn:hover:not(:disabled) {
+  background-color: var(--lanismd-hover-bg);
+  color: var(--lanismd-editor-text);
+}
+
+.lanismd-ai-chat-image-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 /* ---------------------------------------------------------------------- */

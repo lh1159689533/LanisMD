@@ -58,8 +58,14 @@ export interface AiModelDraft {
 /** 聊天消息 */
 export interface AiChatMessage {
   role: 'system' | 'user' | 'assistant';
-  content: string;
+  /** 消息内容：纯文本或内容块数组（多模态，含图片） */
+  content: string | AiChatContentPart[];
 }
+
+/** 多模态内容块 */
+export type AiChatContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image'; source: { mimeType: string; data: string } };
 
 /** 单次请求的生成参数（由指令内置，不再提供全局设置） */
 export interface AiGeneration {
@@ -145,8 +151,8 @@ export type AiStreamEvent =
 // AI 对话
 // ---------------------------------------------------------------------------
 
-/** 对话附件类型：选中片段 / 整篇文档 */
-export type AiChatAttachmentKind = 'selection' | 'document';
+/** 对话附件类型：选中片段 / 整篇文档 / 图片 */
+export type AiChatAttachmentKind = 'selection' | 'document' | 'image';
 
 /** 从编辑器添加到对话中的参考内容 */
 export interface AiChatAttachment {
@@ -156,8 +162,10 @@ export interface AiChatAttachment {
   fileName: string;
   /** 来源文件路径，未保存文件为 null */
   filePath: string | null;
-  /** 内容（Markdown） */
+  /** 内容（Markdown）；图片附件无此字段 */
   content: string;
+  /** 图片附件的 MIME 类型（如 image/png），仅 kind = image 时有值 */
+  mimeType?: string;
   /** 添加时内容过长被截断 */
   truncated?: boolean;
 }

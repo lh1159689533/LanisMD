@@ -1,6 +1,6 @@
 /**
  * LanisMD Editor - Block Handle
- * 块手柄样式：整体手柄（当前块类型 + 六点，点击出菜单 / 拖拽排序）与菜单期间的块高亮
+ * 块手柄样式：整体手柄（当前块类型 + 六点，点击出菜单 / 拖拽排序）、菜单期间的块高亮与自绘拖拽
  */
 
 /* ===== Block Handle ===== */
@@ -96,6 +96,180 @@
 /* 点击手柄时 BlockService 会建立 NodeSelection，高亮期间隐藏其描边，避免与背景叠加 */
 body.lanismd-block-handle-menu-open .milkdown-editor-root .ProseMirror-selectednode {
   outline: none;
+}
+
+/* ===== 自绘块拖拽 =====
+ * 由 block-handle/drag-session.ts 驱动：卡片跟随指针、原块半透明、放置位置显示虚线占位框。 */
+
+/* 拖拽期间：全局抓取光标，禁止选中文字；没有合法落点时显示禁止光标 */
+body.lanismd-block-dragging,
+body.lanismd-block-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+body.lanismd-block-dragging--invalid,
+body.lanismd-block-dragging--invalid * {
+  cursor: no-drop !important;
+}
+
+/* 原位置的手柄隐藏，改由卡片左侧的手柄副本表示 */
+body.lanismd-block-dragging .milkdown > .milkdown-block-handle {
+  visibility: hidden;
+}
+
+body.lanismd-block-dragging .milkdown-editor-root .ProseMirror-selectednode {
+  outline: none;
+}
+
+/* 被拖拽的原块：留在原处半透明显示 */
+.lanismd-block-handle-drag-source {
+  opacity: 0.3;
+  transition: opacity var(--lanismd-transition-fast);
+}
+
+/* 放置位置占位框：高度由 --lanismd-drop-placeholder-height 给出，出现时由 0 展开以推开后续块 */
+.lanismd-block-handle-drop-placeholder {
+  box-sizing: border-box;
+  height: var(--lanismd-drop-placeholder-height, 32px);
+  margin: 6px 0;
+  border: 1px dashed var(--lanismd-accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--lanismd-accent) 8%, transparent);
+  list-style: none;
+  pointer-events: none;
+  animation: lanismd-drop-placeholder-in 120ms ease-out;
+}
+
+@keyframes lanismd-drop-placeholder-in {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--lanismd-drop-placeholder-height, 32px);
+    opacity: 1;
+  }
+}
+
+/* 跟随指针的卡片 */
+.lanismd-block-handle-drag-preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.lanismd-block-handle-drag-preview.is-settling {
+  transition:
+    transform var(--lanismd-drag-settle-duration, 150ms) ease-out,
+    opacity var(--lanismd-drag-settle-duration, 150ms) ease-out;
+  opacity: 0.6;
+}
+
+.lanismd-block-handle-drag-preview__body {
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border: 1px solid var(--lanismd-accent);
+  border-radius: 8px;
+  /* 卡片必须是不透明底色：透明会让下面的正文与图表透上来，看起来像内容变黑 */
+  background-color: var(--lanismd-editor-bg, #ffffff);
+  box-shadow: var(--lanismd-shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.12));
+  opacity: 1;
+}
+
+/* 内容区带 ProseMirror 类名以复用正文排版，这里抵消编辑区自身的最小高度与留白 */
+.milkdown-editor-root .ProseMirror.lanismd-block-handle-drag-preview__content {
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.lanismd-block-handle-drag-preview__content > * > *:first-child,
+.lanismd-block-handle-drag-preview__content > *:first-child {
+  margin-top: 0;
+}
+
+.lanismd-block-handle-drag-preview__content > *:last-child {
+  margin-bottom: 0;
+}
+
+.lanismd-block-handle-drag-preview__simple {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  color: var(--lanismd-text-muted, var(--lanismd-sidebar-text));
+}
+
+.lanismd-block-handle-drag-preview__simple-icon {
+  display: flex;
+  width: 18px;
+  height: 18px;
+}
+
+.milkdown-block-handle.lanismd-block-handle-drag-preview__handle {
+  position: absolute;
+  opacity: 1;
+  color: var(--lanismd-editor-text);
+}
+
+/* 复制模式角标 */
+.lanismd-block-handle-drag-preview__copy {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--lanismd-accent);
+  color: var(--lanismd-accent-text, #fff);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.lanismd-block-handle-drag-preview.is-copy .lanismd-block-handle-drag-preview__copy {
+  display: flex;
+}
+
+/* 放置完成后的短暂高亮 */
+.lanismd-block-handle-drop-flash {
+  position: fixed;
+  z-index: 40;
+  border-radius: var(--lanismd-radius-md);
+  background: color-mix(in srgb, var(--lanismd-accent) 16%, transparent);
+  pointer-events: none;
+  animation: lanismd-drop-flash 600ms ease-out forwards;
+}
+
+@keyframes lanismd-drop-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lanismd-block-handle-drop-placeholder,
+  .lanismd-block-handle-drop-flash {
+    animation: none;
+  }
+
+  .lanismd-block-handle-drop-flash {
+    display: none;
+  }
+
+  .lanismd-block-handle-drag-preview.is-settling {
+    transition: none;
+  }
 }
 
 /* Block dragging visual feedback */

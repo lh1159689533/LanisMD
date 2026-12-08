@@ -13,6 +13,7 @@
  * | v1.2.0 | system prompt 支持附加技能指令            | REQ: AI 技能    |
  * | v1.3.0 | 最新用户消息附加技能提醒                  | REQ: AI 技能    |
  * | v1.4.0 | 提问复制文本（含技能、引用、操作）        | REQ: AI 对话框  |
+ * | v1.5.0 | 图片附件：多模态消息构造与纯文本降级    | REQ: AI 对话框支持图片 |
  * /@changelog
  *
  * @author hhhuilli
@@ -21,6 +22,7 @@
 import type {
   AiChatActionId,
   AiChatAttachment,
+  AiChatContentPart,
   AiChatMessage,
   AiChatTurn,
   AiGeneration,
@@ -133,11 +135,16 @@ export function buildSystemPrompt(skillsPrompt = ''): string {
 
 /** 单个参考内容的标签 */
 export function attachmentLabel(att: AiChatAttachment): string {
+  if (att.kind === 'image') return `图片《${att.fileName}》`;
   return att.kind === 'document' ? `整篇文档《${att.fileName}》` : `《${att.fileName}》中的片段`;
 }
 
 /** 把参考内容渲染为引用块；`maxTokens` 用于对超长内容截断 */
 function renderAttachment(att: AiChatAttachment, index: number, maxTokens?: number): string {
+  // 图片附件在纯文本场景下只输出占位标记，不携带二进制
+  if (att.kind === 'image') {
+    return `---参考内容 ${index + 1}：${attachmentLabel(att)}---`;
+  }
   let content = att.content;
   let truncated = att.truncated ?? false;
   if (maxTokens !== undefined) {
@@ -178,20 +185,48 @@ function isUsableTurn(turn: AiChatTurn): boolean {
   return turn.status !== 'streaming' && turn.content.trim().length > 0;
 }
 
+/** 图片附件 id -> 已读取的 base64 数据（发送前异步收集） */
+export type ChatImageData = Map<string, { mimeType: string; data: string }>;
+
+/**
+ * 构造最新用户消息的多模态内容块：
+ * 文本（参考内容 + 指令 + 输入）在前，图片块依次跟在后面。
+ * 图片数据缺失（读取失败）时跳过该图片。
+ */
+function buildUserContentParts(turn: AiChatTurn, images: ChatImageData): AiChatContentPart[] {
+  const parts: AiChatContentPart[] = [];
+  // 文本部分：复用纯文本渲染，但排除图片附件（图片单独作为 image 块）
+  const textAttachments = (turn.attachments ?? []).filter((a) => a.kind !== 'image');
+  const text = renderUserTurn({ ...turn, attachments: textAttachments });
+  if (text) parts.push({ type: 'text', text });
+  for (const att of turn.attachments ?? []) {
+    if (att.kind !== 'image') continue;
+    const img = images.get(att.id);
+    if (!img) continue;
+    parts.push({ type: 'image', source: { mimeType: img.mimeType, data: img.data } });
+  }
+  return parts;
+}
+
 /**
  * 由对话消息构造请求消息，按模型上下文窗口裁剪。
  *
  * 最新一条用户消息必定保留：其参考内容超出预算时截断；更早的消息从新到旧回填，
  * 放不下时整体丢弃更早的部分（不在单条消息中间截断，避免语义残缺）。
  *
+ * 最新用户消息若携带图片附件，则以多模态形式（文本 + image 块）发送；
+ * 图片数据由 `images` 传入（发送前已异步读取）。
+ *
  * @param turns - 截至最新用户消息的全部消息（不含正在生成的助手消息）
  * @param skills - 启用技能的指令与提醒；技能指令始终完整保留
+ * @param images - 图片附件 id -> base64 数据（可选，无图片时省略）
  */
 export function buildChatMessages(
   turns: AiChatTurn[],
   contextLength: number | undefined,
   maxOutputTokens: number,
   skills?: ChatSkillContext,
+  images?: ChatImageData,
 ): AiChatMessage[] {
   const usable = turns.filter(isUsableTurn);
   const windowSize = contextLength && contextLength > 0 ? contextLength : DEFAULT_CONTEXT_LENGTH;
@@ -202,6 +237,8 @@ export function buildChatMessages(
   const last = usable[usable.length - 1];
   const history: AiChatMessage[] = [];
   if (last) {
+    // 最新消息带图片时走多模态内容块；否则沿用纯文本
+    const hasImage = (last.attachments ?? []).some((a) => a.kind === 'image');
     let text = renderUserTurn(last);
     let cost = estimateTokens(text);
     if (cost > budget) {
@@ -211,7 +248,11 @@ export function buildChatMessages(
       cost = estimateTokens(text);
     }
     budget -= cost;
-    history.push({ role: last.role, content: text + reminder });
+    const content: AiChatMessage['content'] =
+      hasImage && images
+        ? buildUserContentParts(last, images)
+        : text + reminder;
+    history.push({ role: last.role, content });
   }
 
   for (let i = usable.length - 2; i >= 0; i--) {
@@ -334,6 +375,10 @@ export function formatUserTurnForCopy(turn: AiChatTurn): string {
   const lines: string[] = [];
   if (turn.skillNames?.length) lines.push(`技能：${turn.skillNames.join('、')}`);
   for (const att of turn.attachments ?? []) {
+    if (att.kind === 'image') {
+      lines.push(`图片：${att.fileName}`);
+      continue;
+    }
     if (att.kind === 'document') {
       lines.push(`引用：${att.fileName}（整篇文档）`);
       continue;
@@ -376,7 +421,7 @@ export function deriveConversationTitle(turn: AiChatTurn): string {
     let target = text;
     if (!target && firstAttachment) {
       target =
-        firstAttachment.kind === 'document'
+        firstAttachment.kind === 'document' || firstAttachment.kind === 'image'
           ? firstAttachment.fileName
           : firstAttachment.content.replace(/\s+/g, ' ');
     }

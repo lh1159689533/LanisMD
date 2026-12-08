@@ -8,7 +8,7 @@ use reqwest::{Client, RequestBuilder, StatusCode};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
-use crate::models::ai::ChatRequest;
+use crate::models::ai::{ChatContent, ChatRequest, ContentPart};
 use crate::services::ai::error::AiError;
 use crate::services::ai::provider::{ChatProvider, Endpoint, ParsedEvent, StreamPiece};
 
@@ -21,6 +21,34 @@ const TEST_MAX_TOKENS: u32 = 64;
 
 pub struct OpenAiCompatible {
     endpoint: Endpoint,
+}
+
+/// 把一条消息转换为 OpenAI Chat Completions 的消息体。
+///
+/// - 纯文本：`content` 直接为字符串
+/// - 多模态：`content` 为内容块数组，图片块转为 `image_url`（data URL）
+fn openai_message(msg: &crate::models::ai::ChatMessage) -> Value {
+    let role = &msg.role;
+    let content = match &msg.content {
+        ChatContent::Text(text) => json!(text),
+        ChatContent::Parts(parts) => Value::Array(
+            parts
+                .iter()
+                .map(|part| match part {
+                    ContentPart::Text { text } => {
+                        json!({ "type": "text", "text": text })
+                    }
+                    ContentPart::Image { source } => json!({
+                        "type": "image_url",
+                        "image_url": {
+                            "url": format!("data:{};base64,{}", source.mime_type, source.data)
+                        }
+                    }),
+                })
+                .collect(),
+        ),
+    };
+    json!({ "role": role, "content": content })
 }
 
 impl OpenAiCompatible {
@@ -54,7 +82,10 @@ impl OpenAiCompatible {
         let kind = self.endpoint.profile.kind;
         let mut body = Map::new();
         body.insert("model".into(), json!(self.endpoint.profile.model));
-        body.insert("messages".into(), json!(req.messages));
+        body.insert(
+            "messages".into(),
+            json!(req.messages.iter().map(openai_message).collect::<Vec<_>>()),
+        );
         body.insert("stream".into(), json!(stream));
         if kind.sends_temperature() {
             body.insert(

@@ -12,6 +12,7 @@
  * | v1.4.0 | 输入框支持拖动调整高度       | REQ: AI 对话框 |
  * | v1.5.0 | 粘贴还原引用；任意位置键入 / 触发技能 | REQ: AI 对话框 |
  * | v1.6.0 | 输入区下方增加 AI 生成内容核实提示   | REQ: AI 对话框 |
+ * | v1.7.0 | 添加图片按钮与粘贴图片支持          | REQ: AI 对话框支持图片 |
  * /@changelog
  *
  * @author hhhuilli
@@ -22,6 +23,7 @@ import {
   RiArrowUpLine,
   RiCloseLine,
   RiFileTextLine,
+  RiImageAddLine,
   RiStopFill,
   RiTextBlock,
 } from 'react-icons/ri';
@@ -32,6 +34,7 @@ import {
   estimateTurnsTokens,
   toContextUsage,
 } from '@/services/ai/chat';
+import { isImageFile, pickChatImages, saveImageAttachment } from '@/services/ai/chat-image';
 import { sendChatMessage, stopChat } from '@/services/ai/chat-runner';
 import { renderSkillsPrompt, resolveSkills } from '@/services/ai/skills';
 import { useAiChatStore, type AiChatDraft } from '@/stores/ai-chat-store';
@@ -41,6 +44,7 @@ import type { AiChatActionId, AiChatAttachment, AiChatTurn, AiSkill } from '@/ty
 import { cn } from '@/utils/cn';
 
 import { ContextMeter } from './ContextMeter';
+import { ImageChip } from './ImageChip';
 import { matchCopiedTurn } from './chat-clipboard';
 import { ModelSelect } from './ModelSelect';
 import { SkillButton, SkillChip, SkillSlashMenu, filterSkills, useSkills } from './SkillPicker';
@@ -56,6 +60,11 @@ const MAX_RESIZE_RATIO = 0.6;
 const LINE_HEIGHT = 22;
 /** 标签后剩余宽度小于该值时，文本另起一行 */
 const MIN_TEXT_SPACE = 80;
+
+/** 轻提示（自动消失） */
+function notify(message: string): void {
+  useUIStore.getState().addToast({ type: 'info', message });
+}
 
 /**
  * 计算行内标签之后文本的起始位置：
@@ -89,6 +98,12 @@ export function AttachmentChip({
   onRemove?: () => void;
 }) {
   const isDoc = attachment.kind === 'document';
+  const isImage = attachment.kind === 'image';
+  if (isImage) {
+    return (
+      <ImageChip attachment={attachment} onRemove={onRemove} />
+    );
+  }
   const preview = attachment.content.slice(0, 300);
   return (
     <span
@@ -203,8 +218,42 @@ export function ChatComposer({ conversationId, modelId, running, turns }: ChatCo
     if (slashToken) replaceInput(slashToken.start, slashToken.end, '');
   };
 
+  /** 点击图片按钮：选择本地图片并加入草稿 */
+  const handlePickImages = async () => {
+    try {
+      const attachments = await pickChatImages();
+      for (const att of attachments) addAttachment(conversationId, att);
+    } catch (err) {
+      notify(String(err instanceof Error ? err.message : err));
+    }
+  };
+
+  /** 把剪贴板中的图片文件加入草稿；返回是否处理了图片 */
+  const handleImagePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>): boolean => {
+    const items = Array.from(e.clipboardData.items);
+    const imageFiles = items
+      .filter((item) => item.kind === 'file' && isImageFile(item.getAsFile() as File))
+      .map((item) => item.getAsFile() as File);
+    if (imageFiles.length === 0) return false;
+    e.preventDefault();
+
+    void (async () => {
+      for (const file of imageFiles) {
+        try {
+          const att = await saveImageAttachment(file);
+          addAttachment(conversationId, att);
+        } catch (err) {
+          notify(String(err instanceof Error ? err.message : err));
+        }
+      }
+    })();
+    return true;
+  };
+
   /** 粘贴从对话中复制的提问：还原技能、引用标签，正文插入到光标处 */
   const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    // 剪贴板含图片时优先按图片附件处理
+    if (handleImagePaste(e)) return;
     const turn = matchCopiedTurn(e.clipboardData.getData('text/plain'));
     if (!turn) return;
     e.preventDefault();
@@ -372,7 +421,8 @@ export function ChatComposer({ conversationId, modelId, running, turns }: ChatCo
     send();
   };
 
-  const canSend = draft.input.trim().length > 0;
+  const canSend =
+    draft.input.trim().length > 0 || draft.attachments.some((a) => a.kind === 'image');
 
   return (
     <div className="lanismd-ai-chat-composer">
@@ -469,6 +519,15 @@ export function ChatComposer({ conversationId, modelId, running, turns }: ChatCo
               selectedIds={activeSkillIds}
               onChange={(ids) => setSkills(conversationId, ids)}
             />
+            <button
+              type="button"
+              className="lanismd-ai-chat-image-btn"
+              disabled={running}
+              onClick={() => void handlePickImages()}
+              title="添加图片"
+            >
+              <RiImageAddLine size={15} />
+            </button>
           </div>
           <div className="lanismd-ai-chat-inputbar-end">
             {hasModel && <ContextMeter usage={usage} />}

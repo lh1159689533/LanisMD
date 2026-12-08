@@ -191,6 +191,8 @@ pub fn run() {
             file_block_commands::delete_file_permanent,
             file_block_commands::open_file_with_system,
             file_block_commands::check_file_exists,
+            file_block_commands::save_chat_image,
+            file_block_commands::delete_chat_images,
             mcp_commands::mcp_sync_state,
             mcp_commands::mcp_server_info,
             system_commands::take_pending_open_files,

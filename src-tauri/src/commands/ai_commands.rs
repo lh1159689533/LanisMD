@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 use tauri_plugin_opener::OpenerExt;
 
-use crate::models::ai::{ChatMessage, ChatRequest};
+use crate::models::ai::{ChatContent, ChatMessage, ChatRequest};
 use crate::services::ai::config_file::{self, ModelDraft};
 use crate::services::ai::{stream_manager, transport};
 
@@ -83,11 +83,11 @@ pub async fn ai_test_connection(args: TestConnectionArgs) -> Result<TestConnecti
         messages: vec![
             ChatMessage {
                 role: "system".into(),
-                content: "You are a helpful assistant.".into(),
+                content: ChatContent::Text("You are a helpful assistant.".into()),
             },
             ChatMessage {
                 role: "user".into(),
-                content: "Reply with a single word: ok".into(),
+                content: ChatContent::Text("Reply with a single word: ok".into()),
             },
         ],
         temperature: Some(0.2),

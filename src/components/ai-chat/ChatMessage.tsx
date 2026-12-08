@@ -35,6 +35,7 @@ import { formatTokenUsage } from '@/services/ai/usage';
 import type { AiChatTurn } from '@/types/ai';
 
 import { AttachmentChip } from './ChatComposer';
+import { ImageAttachment } from './ImageChip';
 import { copyUserTurn } from './chat-clipboard';
 import { formatClock } from './day-groups';
 import { SkillChip, useSkills } from './SkillPicker';
@@ -75,9 +76,13 @@ function UserMessage({ turn }: { turn: AiChatTurn }) {
             description={skills.find((s) => s.name === name)?.description}
           />
         ))}
-        {turn.attachments?.map((att) => (
-          <AttachmentChip key={att.id} attachment={att} />
-        ))}
+        {turn.attachments?.map((att) =>
+          att.kind === 'image' ? (
+            <ImageAttachment key={att.id} attachment={att} />
+          ) : (
+            <AttachmentChip key={att.id} attachment={att} />
+          ),
+        )}
         {action && <span className="lanismd-ai-chat-action-tag">{action.label}</span>}
         {turn.content}
       </div>

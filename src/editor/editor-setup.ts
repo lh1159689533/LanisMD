@@ -121,16 +121,8 @@ import {
   tocUpdatePlugin,
   tocInputRulePlugin,
 } from './plugins/toc-block';
-import {
-  fileBlockSchema,
-  fileBlockView,
-  fileBlockRemarkPlugin,
-} from './plugins/file-block';
-import {
-  boardBlockSchema,
-  remarkBoardPlugin,
-  boardBlockView,
-} from './plugins/board-block';
+import { fileBlockSchema, fileBlockView, fileBlockRemarkPlugin } from './plugins/file-block';
+import { boardBlockSchema, remarkBoardPlugin, boardBlockView } from './plugins/board-block';
 import { placeholderPlugin } from './plugins/placeholder';
 import { searchHighlightPlugin } from './plugins/search-highlight';
 import { outlineSyncPlugin } from './plugins/outline-sync';
@@ -183,10 +175,7 @@ const checkBoxUncheckedIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="24
 // Register the inline image edit dialog function
 // This reuses the same dialog as image-block, but updates inline image nodes
 
-async function openImageDialogForInlineEdit(
-  view: EditorView,
-  nodePos: number,
-): Promise<void> {
+async function openImageDialogForInlineEdit(view: EditorView, nodePos: number): Promise<void> {
   const result = await openImageDialog();
   if (!result || !result.src) return;
 
@@ -212,121 +201,123 @@ async function openImageDialogForInlineEdit(
 setOpenImageDialogForInlineEdit(openImageDialogForInlineEdit);
 
 export function createEditor(root: HTMLElement, defaultValue: string) {
-  return Editor.make()
-    .config((ctx) => {
-      ctx.set(rootCtx, root);
-      ctx.set(defaultValueCtx, defaultValue);
-      // Configure list-item-block rendering (checkbox icons for task lists)
-      ctx.set(listItemBlockConfig.key, {
-        renderLabel: ({ label, listType, checked }) => {
-          if (checked == null) {
-            if (listType === 'bullet') return bulletIcon;
-            return label;
-          }
-          if (checked) return checkBoxCheckedIcon;
-          return checkBoxUncheckedIcon;
-        },
-      });
-      // 禁用 GFM strikethrough 的 singleTilde，使 ~text~ 不被当作删除线解析。
-      // 删除线仅使用 ~~text~~（双波浪线），为 subscript 下标语法 ~text~ 让出空间。
-      ctx.set(remarkGFMPlugin.options.key, { singleTilde: false });
-    })
-    .config(configureSlash)
-    .config(configureBlock)
-    .config(configureTooltip)
-    .config(configureLinkTooltip)
-    .config(configureImageBlock)
-    .config(configureImageInline)
-    .config(configureCodeBlock)
-    .use(commonmark)
-    .use(gfm)
-    .use(frontMatterSchema)
-    .use(remarkFrontMatter)
-    .use(frontMatterView)
-    .use(frontMatterGuardPlugin)
-    .use(tocBlockSchema)
-    .use(remarkTocPlugin)
-    .use(tocBlockView)
-    .use(tocUpdatePlugin)
-    .use(tocInputRulePlugin)
-    .use(underlineMarkSchema)
-    .use(remarkUnderlinePlugin)
-    .use(highlightMarkSchema)
-    .use(remarkHighlightPlugin)
-    .use(highlightInputRulePlugin)
-    .use(superscriptMarkSchema)
-    .use(remarkSuperscriptPlugin)
-    .use(superscriptInputRulePlugin)
-    .use(subscriptMarkSchema)
-    .use(remarkSubscriptPlugin)
-    .use(subscriptInputRulePlugin)
-    .use(gfmAlertSchema)
-    .use(remarkGfmAlertPlugin)
-    .use(listItemBlockComponent)
-    .use(imageBlockComponent)
-    .use(imageInlineComponent)
-    .use(extendedImageBlockSchema)
-    .use(remarkHtmlImagePlugin)
-    .use(linkPastePlugin)
-    .use(imageBlockPastePlugin)
-    .use(imageBlockToolbarPlugin)
-    .use(imageBlockContextMenuPlugin)
-    .use(imageUploadProgressPlugin)
-    .use(imageInputRulePlugin)
-    .use(linkInputRulePlugin)
-    .use(linkBlurPlugin)
-    .use(linkClickPlugin)
-    .use(linkContextMenuPlugin)
-    .use(imageResizePlugin)
-    .use(imageBlockClickPlugin)
-    .use(imageInlineToolbarPlugin)
-    .use(imageInlineResizePlugin)
-    .use(imagePreviewPlugin)
-    .use(imageInlineClickPlugin)
-    .use(codeBlockComponent)
-    .use(extendedTableSchema)
-    .use(tableHandlePlugin)
-    .use(tableClipboardPlugin)
-    .use(tableBlockToolbarPlugin)
-    .use(mermaidBlockPlugin)
-    .use(mathInlineSchema)
-    .use(remarkMathInline)
-    .use(mathInlineView)
-    .use(mathInlineInputRulePlugin)
-    .use(mathInlineDollarTriggerPlugin)
-    .use(mathInlineSelectionPlugin)
-    .use(mathInlineKeymapPlugin)
-    .use(mathBlockSchema)
-    .use(remarkMathBlock)
-    .use(mathBlockView)
-    .use(mathBlockGuardPlugin)
-    .use(fileBlockSchema)
-    .use(fileBlockRemarkPlugin)
-    .use(fileBlockView)
-    .use(boardBlockSchema)
-    .use(remarkBoardPlugin)
-    .use(boardBlockView)
-    .use(placeholderPlugin)
-    .use(searchHighlightPlugin)
-    .use(outlineSyncPlugin)
-    .use(editorKeymapPlugin)
-    .use(focusModePlugin)
-    .use(typewriterPlugin)
-    .use(aiMarkdownBridgePlugin)
-    .use(aiKeymapPlugin)
-    .use(history)
-    .use(listener)
-    .use(clipboard)
-    .use(cursor)
-    .use(indent)
-    .use(trailing)
-    .use(upload)
-    .use(slash)
-    // 必须先于 block 注册：菜单打开期间由它拦截 pointermove，冻结手柄位置
-    .use(blockHandlePlugin)
-    .use(block)
-    .use(tooltip)
-    .use(linkTooltip);
+  return (
+    Editor.make()
+      .config((ctx) => {
+        ctx.set(rootCtx, root);
+        ctx.set(defaultValueCtx, defaultValue);
+        // Configure list-item-block rendering (checkbox icons for task lists)
+        ctx.set(listItemBlockConfig.key, {
+          renderLabel: ({ label, listType, checked }) => {
+            if (checked == null) {
+              if (listType === 'bullet') return bulletIcon;
+              return label;
+            }
+            if (checked) return checkBoxCheckedIcon;
+            return checkBoxUncheckedIcon;
+          },
+        });
+        // 禁用 GFM strikethrough 的 singleTilde，使 ~text~ 不被当作删除线解析。
+        // 删除线仅使用 ~~text~~（双波浪线），为 subscript 下标语法 ~text~ 让出空间。
+        ctx.set(remarkGFMPlugin.options.key, { singleTilde: false });
+      })
+      .config(configureSlash)
+      .config(configureBlock)
+      .config(configureTooltip)
+      .config(configureLinkTooltip)
+      .config(configureImageBlock)
+      .config(configureImageInline)
+      .config(configureCodeBlock)
+      .use(commonmark)
+      .use(gfm)
+      .use(frontMatterSchema)
+      .use(remarkFrontMatter)
+      .use(frontMatterView)
+      .use(frontMatterGuardPlugin)
+      .use(tocBlockSchema)
+      .use(remarkTocPlugin)
+      .use(tocBlockView)
+      .use(tocUpdatePlugin)
+      .use(tocInputRulePlugin)
+      .use(underlineMarkSchema)
+      .use(remarkUnderlinePlugin)
+      .use(highlightMarkSchema)
+      .use(remarkHighlightPlugin)
+      .use(highlightInputRulePlugin)
+      .use(superscriptMarkSchema)
+      .use(remarkSuperscriptPlugin)
+      .use(superscriptInputRulePlugin)
+      .use(subscriptMarkSchema)
+      .use(remarkSubscriptPlugin)
+      .use(subscriptInputRulePlugin)
+      .use(gfmAlertSchema)
+      .use(remarkGfmAlertPlugin)
+      .use(listItemBlockComponent)
+      .use(imageBlockComponent)
+      .use(imageInlineComponent)
+      .use(extendedImageBlockSchema)
+      .use(remarkHtmlImagePlugin)
+      .use(linkPastePlugin)
+      .use(imageBlockPastePlugin)
+      .use(imageBlockToolbarPlugin)
+      .use(imageBlockContextMenuPlugin)
+      .use(imageUploadProgressPlugin)
+      .use(imageInputRulePlugin)
+      .use(linkInputRulePlugin)
+      .use(linkBlurPlugin)
+      .use(linkClickPlugin)
+      .use(linkContextMenuPlugin)
+      .use(imageResizePlugin)
+      .use(imageBlockClickPlugin)
+      .use(imageInlineToolbarPlugin)
+      .use(imageInlineResizePlugin)
+      .use(imagePreviewPlugin)
+      .use(imageInlineClickPlugin)
+      .use(codeBlockComponent)
+      .use(extendedTableSchema)
+      .use(tableHandlePlugin)
+      .use(tableClipboardPlugin)
+      .use(tableBlockToolbarPlugin)
+      .use(mermaidBlockPlugin)
+      .use(mathInlineSchema)
+      .use(remarkMathInline)
+      .use(mathInlineView)
+      .use(mathInlineInputRulePlugin)
+      .use(mathInlineDollarTriggerPlugin)
+      .use(mathInlineSelectionPlugin)
+      .use(mathInlineKeymapPlugin)
+      .use(mathBlockSchema)
+      .use(remarkMathBlock)
+      .use(mathBlockView)
+      .use(mathBlockGuardPlugin)
+      .use(fileBlockSchema)
+      .use(fileBlockRemarkPlugin)
+      .use(fileBlockView)
+      .use(boardBlockSchema)
+      .use(remarkBoardPlugin)
+      .use(boardBlockView)
+      .use(placeholderPlugin)
+      .use(searchHighlightPlugin)
+      .use(outlineSyncPlugin)
+      .use(editorKeymapPlugin)
+      .use(focusModePlugin)
+      .use(typewriterPlugin)
+      .use(aiMarkdownBridgePlugin)
+      .use(aiKeymapPlugin)
+      .use(history)
+      .use(listener)
+      .use(clipboard)
+      .use(cursor)
+      .use(indent)
+      .use(trailing)
+      .use(upload)
+      .use(slash)
+      // 必须先于 block 注册：菜单打开期间由它拦截 pointermove，冻结手柄位置
+      .use(blockHandlePlugin)
+      .use(block)
+      .use(tooltip)
+      .use(linkTooltip)
+  );
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

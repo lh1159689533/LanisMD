@@ -17,6 +17,15 @@ import type { AiChatMessage } from '@/types/ai';
 
 import { estimateTokens } from './token-budget';
 
+/** 提取消息内容中的纯文本（多模态时拼接所有文本块，忽略图片） */
+function messageText(m: AiChatMessage): string {
+  if (typeof m.content === 'string') return m.content;
+  return m.content
+    .filter((p): p is { type: 'text'; text: string } => p.type === 'text')
+    .map((p) => p.text)
+    .join('\n');
+}
+
 /** 规范化后的用量 */
 export interface AiTokenUsage {
   promptTokens: number;
@@ -40,7 +49,7 @@ export function resolveTokenUsage(
   const prompt = info.promptTokens;
   const completion = info.completionTokens;
   return {
-    promptTokens: prompt ?? estimateTokens(messages.map((m) => m.content).join('\n')),
+    promptTokens: prompt ?? estimateTokens(messages.map(messageText).join('\n')),
     completionTokens: completion ?? estimateTokens(output + reasoning),
     estimated: prompt == null || completion == null,
   };

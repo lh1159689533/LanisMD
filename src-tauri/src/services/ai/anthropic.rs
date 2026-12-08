@@ -10,7 +10,7 @@
 use reqwest::{Client, RequestBuilder, StatusCode};
 use serde_json::{json, Map, Value};
 
-use crate::models::ai::ChatRequest;
+use crate::models::ai::{ChatContent, ChatRequest, ContentPart};
 use crate::services::ai::error::AiError;
 use crate::services::ai::provider::{ChatProvider, Endpoint, ParsedEvent, StreamPiece};
 
@@ -25,6 +25,36 @@ const TEST_MAX_TOKENS: u32 = 64;
 
 pub struct Anthropic {
     endpoint: Endpoint,
+}
+
+/// 把一条消息转换为 Anthropic Messages API 的消息体。
+///
+/// - 纯文本：`content` 直接为字符串
+/// - 多模态：`content` 为内容块数组，图片块转为 `image` 块（`source.type = base64`）
+fn anthropic_message(msg: &crate::models::ai::ChatMessage) -> Value {
+    let role = &msg.role;
+    let content = match &msg.content {
+        ChatContent::Text(text) => json!(text),
+        ChatContent::Parts(parts) => Value::Array(
+            parts
+                .iter()
+                .map(|part| match part {
+                    ContentPart::Text { text } => {
+                        json!({ "type": "text", "text": text })
+                    }
+                    ContentPart::Image { source } => json!({
+                        "type": "image",
+                        "source": {
+                            "type": "base64",
+                            "media_type": source.mime_type,
+                            "data": source.data
+                        }
+                    }),
+                })
+                .collect(),
+        ),
+    };
+    json!({ "role": role, "content": content })
 }
 
 impl Anthropic {
@@ -61,13 +91,13 @@ impl Anthropic {
             .messages
             .iter()
             .filter(|m| m.role == "system")
-            .map(|m| m.content.as_str())
+            .filter_map(|m| m.content.as_text())
             .collect();
         let messages: Vec<Value> = req
             .messages
             .iter()
             .filter(|m| m.role != "system")
-            .map(|m| json!({ "role": m.role, "content": m.content }))
+            .map(anthropic_message)
             .collect();
 
         let mut body = Map::new();
@@ -216,7 +246,7 @@ impl ChatProvider for Anthropic {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::ai::{ChatMessage, ModelKind};
+    use crate::models::ai::{ChatContent, ChatMessage, ModelKind};
     use crate::services::ai::openai_compatible::tests::{profile, request};
 
     fn adapter() -> Anthropic {
@@ -243,11 +273,11 @@ mod tests {
         req.messages = vec![
             ChatMessage {
                 role: "system".into(),
-                content: "S".into(),
+                content: ChatContent::Text("S".into()),
             },
             ChatMessage {
                 role: "user".into(),
-                content: "U".into(),
+                content: ChatContent::Text("U".into()),
             },
         ];
         let body = a.body(&req, true, 100, &[]);

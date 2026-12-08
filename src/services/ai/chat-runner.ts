@@ -11,6 +11,7 @@
  * | v1.2.0 | 技能提醒；记录消息实际使用的技能 | REQ: AI 技能   |
  * | v1.3.0 | 记录思考耗时                     | REQ: AI 技能   |
  * | v1.4.0 | 技能按消息生效，发送后恢复默认   | REQ: AI 技能   |
+ * | v1.5.0 | 发送前读取图片附件 base64 并以多模态发送 | REQ: AI 对话框支持图片 |
  * /@changelog
  *
  * @author hhhuilli
@@ -31,7 +32,9 @@ import {
   chatGenerationFor,
   deriveConversationTitle,
   getChatAction,
+  type ChatImageData,
 } from './chat';
+import { readImageDataUrl } from './chat-image';
 import { resolveAiRuntime, type AiRuntime, type AiRuntimeUnavailableReason } from './runtime';
 import { createAiSession, type AiSession } from './session';
 import { defaultSkillIds, renderSkillsPrompt, renderSkillsReminder, resolveSkills } from './skills';
@@ -151,6 +154,13 @@ async function generateReply(conversationId: string, runtime: AiRuntime): Promis
   const generation = chatGenerationFor(lastUser);
   // 技能只对所属的那条提问生效；重新生成时沿用该提问当时启用的技能
   const skills = resolveSkills(lastUser.skillIds);
+  // 图片附件：发送前读取 base64 数据（缺失的图片跳过）
+  const images: ChatImageData = new Map();
+  for (const att of lastUser.attachments ?? []) {
+    if (att.kind !== 'image') continue;
+    const data = await readImageDataUrl(att);
+    if (data) images.set(att.id, data);
+  }
   const messages = buildChatMessages(
     conversation.turns,
     runtime.contextLength,
@@ -159,6 +169,7 @@ async function generateReply(conversationId: string, runtime: AiRuntime): Promis
       prompt: renderSkillsPrompt(skills),
       reminder: renderSkillsReminder(skills),
     },
+    images,
   );
   const skillNames = skills.length > 0 ? skills.map((s) => s.name) : undefined;
 
@@ -229,7 +240,9 @@ export async function sendChatMessage(
   const action = getChatAction(actionId);
 
   if (!action) {
-    if (!input) {
+    // 有图片附件或输入文本即可发送
+    const hasImage = attachments.some((a) => a.kind === 'image');
+    if (!input && !hasImage) {
       notify('请输入问题，或点击上方的快捷操作');
       return;
     }
