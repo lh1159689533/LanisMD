@@ -9,6 +9,7 @@
  * @changelog
  * | 版本   | 变更说明               | 关联                                               |
  * | v1.0.0 | 初始实现：自绘块拖拽 | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化 |
+ * | v1.1.0 | 原块隐藏，原位置改为迷你条标记 | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化 |
  * /@changelog
  *
  * @author hhhuilli
@@ -24,7 +25,12 @@ import type { AutoScroller } from './auto-scroll';
 import { handleDebug } from './debug';
 import { createDragPreview, flashDroppedBlock } from './drag-preview';
 import type { DragPreview } from './drag-preview';
-import { getPlaceholderRect, markDragDecorations, setDragDecorations } from './drop-placeholder';
+import {
+  getOriginMarkerRect,
+  getPlaceholderRect,
+  markDragDecorations,
+  setDragDecorations,
+} from './drop-placeholder';
 import { resolveDropTarget } from './drop-target';
 import type { DragSource, DropTarget, Point } from './drop-target';
 import { getNodeRect } from './geometry';
@@ -167,7 +173,7 @@ export class BlockDragSession {
     this.preview?.setCopy(copy);
   }
 
-  /** 越过阈值：生成卡片、原块转为半透明；原位不显示占位框 */
+  /** 越过阈值：生成卡片，原块隐藏并在原位置显示迷你条 */
   private begin(): void {
     const { view, active, handleEl, kind } = this.options;
     const source = this.source;
@@ -178,7 +184,7 @@ export class BlockDragSession {
     this.options.onStart();
 
     const sourceRect = getNodeRect(active.el);
-    // 在加半透明装饰之前复制，卡片保持不透明的原样
+    // 在隐藏原块之前复制并测量，卡片保持原样
     this.preview = createDragPreview({
       host: view.dom.parentElement,
       sourceEl: active.el,
@@ -204,12 +210,15 @@ export class BlockDragSession {
   private renderDecorations(): void {
     const source = this.source;
     if (!source) return;
+    const atOrigin = !!this.target && this.isOriginalSlot(this.target);
     setDragDecorations(this.options.view, {
       sourceFrom: source.pos,
       sourceTo: source.pos + source.node.nodeSize,
-      // 落点就是原位时原块本身即可表示位置，不再额外显示占位框
-      targetPos: this.target && !this.isOriginalSlot(this.target) ? this.target.pos : null,
+      // 落点就是原位时由原位置迷你条高亮表示，不再额外显示占位框
+      targetPos: this.target && !atOrigin ? this.target.pos : null,
       height: this.placeholderHeight,
+      origin: this.options.kind,
+      originActive: atOrigin,
     });
   }
 
@@ -219,7 +228,7 @@ export class BlockDragSession {
     return !!source && target.pos === source.pos && target.node === source.node;
   }
 
-  /** 原块当前的视口矩形 */
+  /** 原块当前的视口矩形（拖拽期间原块隐藏，仅在清除装饰后有效） */
   private sourceRect(): DOMRect | null {
     const { view } = this.options;
     const source = this.source;
@@ -258,7 +267,10 @@ export class BlockDragSession {
     if (!target || !source || view.state.doc !== this.startDoc) return this.cancel();
 
     this.enterSettling();
-    const settleRect = this.isOriginalSlot(target) ? this.sourceRect() : getPlaceholderRect(view);
+    // 原块拖拽期间是隐藏的，放回原位时飞向迷你条（其左上角即原块左上角）
+    const settleRect = this.isOriginalSlot(target)
+      ? getOriginMarkerRect(view)
+      : getPlaceholderRect(view);
     await this.preview?.settleTo(settleRect, DROP_DURATION);
     if (view.isDestroyed || view.state.doc !== this.startDoc) return this.finishCancel();
 
@@ -298,7 +310,7 @@ export class BlockDragSession {
     return pos;
   }
 
-  /** 取消：移除占位框并恢复原块不透明度，卡片弹回原位置 */
+  /** 取消：移除占位框与迷你条并恢复显示原块，卡片弹回原位置 */
   private async cancel(): Promise<void> {
     const { view } = this.options;
     this.enterSettling();

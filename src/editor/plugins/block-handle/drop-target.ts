@@ -7,12 +7,15 @@
  * - 列表项只在指针悬停于其子列表上、并越过子列表内容左边缘时才继续深入，
  *   避免普通的列表间移动被误判为「嵌入列表项内部」。
  * - 指针停在占位框上时沿用占位框所在的槽位，配合中线滞回避免占位框来回跳动。
+ * - 原块拖拽期间隐藏，不参与计算；原位置的迷你条落在前后两块之间的空隙里，
+ *   指针停在其上时经 normalize 自然得到「原位」。
  * - 节点不能直接放入目标容器时，按 schema 尝试包裹（如段落放进列表包成列表项，
  *   列表项拖到列表外包成与原列表同类型的列表）；仍不合法则返回 null。
  *
  * @changelog
  * | 版本   | 变更说明               | 关联                                               |
  * | v1.0.0 | 初始实现：自绘块拖拽 | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化 |
+ * | v1.1.0 | 原块隐藏后不再参与落点计算 | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化 |
  * /@changelog
  *
  * @author hhhuilli
@@ -72,11 +75,16 @@ function normalize(ctx: ResolveContext, pos: number): number {
   return pos === source.pos + source.node.nodeSize ? source.pos : pos;
 }
 
-/** 收集容器内可见的子块及其视口矩形（含原块，原块留在原处半透明显示） */
+/**
+ * 收集容器内可见的子块及其视口矩形。
+ * 原块拖拽期间隐藏，直接跳过：既避免把它当作落点参照，也避免对隐藏的大块
+ * （表格、代码块）逐个后代测量。
+ */
 function collectItems(ctx: ResolveContext, parent: Node, contentStart: number): Item[] {
   const items: Item[] = [];
   parent.forEach((child, offset) => {
     const pos = contentStart + offset;
+    if (pos === ctx.source.pos && child === ctx.source.node) return;
     const dom = ctx.view.nodeDOM(pos);
     if (!(dom instanceof HTMLElement)) return;
     const rect = getNodeRect(dom);
@@ -132,10 +140,8 @@ function resolveIn(ctx: ResolveContext, parent: Node, contentStart: number): num
     const last = items[items.length - 1];
     return normalize(ctx, last.pos + last.node.nodeSize);
   }
-  // 位于两个块之间的空隙
+  // 位于两个块之间的空隙（包括原位置迷你条所在处）
   if (y < item.rect.top) return normalize(ctx, item.pos);
-  // 指针在原块上：保持原位，不深入原块内部
-  if (item.pos === ctx.source.pos) return ctx.source.pos;
 
   return descend(ctx, item) ?? pickSide(ctx, item);
 }

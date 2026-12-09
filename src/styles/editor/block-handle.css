@@ -99,7 +99,7 @@ body.lanismd-block-handle-menu-open .milkdown-editor-root .ProseMirror-selectedn
 }
 
 /* ===== 自绘块拖拽 =====
- * 由 block-handle/drag-session.ts 驱动：卡片跟随指针、原块半透明、放置位置显示虚线占位框。 */
+ * 由 block-handle/drag-session.ts 驱动：卡片跟随指针、原块隐藏并以迷你条标记原位置、放置位置显示虚线占位框。 */
 
 /* 拖拽期间：全局抓取光标，禁止选中文字；没有合法落点时显示禁止光标 */
 body.lanismd-block-dragging,
@@ -122,10 +122,59 @@ body.lanismd-block-dragging .milkdown-editor-root .ProseMirror-selectednode {
   outline: none;
 }
 
-/* 被拖拽的原块：留在原处半透明显示 */
-.lanismd-block-handle-drag-source {
-  opacity: 0.3;
-  transition: opacity var(--lanismd-transition-fast);
+/* 被拖拽的原块：隐藏并移出文档流，原位置由迷你条标记。
+ * 提高优先级并加 !important：各类块（表格容器、代码块、列表项等）自身都声明了 display，
+ * 普通类名选择器会被覆盖。 */
+.milkdown-editor-root .ProseMirror .lanismd-block-handle-drag-source {
+  display: none !important;
+}
+
+/* 原位置迷你条：固定高度，显示块类型图标与名称；落点回到原位时切换为强调色 */
+.lanismd-block-handle-drag-origin {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin: 6px 0;
+  padding: 0 10px;
+  border: 1px dashed var(--lanismd-border-color);
+  border-radius: 8px;
+  background: var(--lanismd-hover-bg, transparent);
+  color: var(--lanismd-text-muted, var(--lanismd-sidebar-text));
+  font-size: 12px;
+  line-height: 1;
+  list-style: none;
+  pointer-events: none;
+  user-select: none;
+  transition:
+    border-color var(--lanismd-transition-fast),
+    background-color var(--lanismd-transition-fast),
+    color var(--lanismd-transition-fast);
+}
+
+.lanismd-block-handle-drag-origin.is-active {
+  border-color: var(--lanismd-accent);
+  background: color-mix(in srgb, var(--lanismd-accent) 8%, transparent);
+  color: var(--lanismd-accent);
+}
+
+.lanismd-block-handle-drag-origin__icon {
+  display: flex;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+}
+
+.lanismd-block-handle-drag-origin__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.lanismd-block-handle-drag-origin__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* 放置位置占位框：高度由 --lanismd-drop-placeholder-height 给出，出现时由 0 展开以推开后续块 */
