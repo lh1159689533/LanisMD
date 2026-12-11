@@ -14,6 +14,7 @@
  * | v1.1.0 | 新增：悬浮入口，加号不再预先插入空行           | REQ: 20261120-block-handle-menu TECH: 块手柄操作菜单 |
  * | v1.2.0 | 导出命令清单供块手柄「在下方插入」复用         | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
  * | v1.2.1 | 修复：代码块内点击不再误触发斜杠菜单           | REQ: 20261202-slash-in-code-block                    |
+ * | v1.2.2 | 修复：Tab 缩进后行首 / 无法触发斜杠菜单        | REQ: 20261211-slash-after-indent                     |
  * /@changelog
  *
  * @author hhhuilli
@@ -26,7 +27,7 @@ import type { EditorView } from '@milkdown/kit/prose/view';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useUIStore } from '@/stores/ui-store';
 
-import { getBasicSlashCommands, insertTableWithSize } from './commands-basic';
+import { getBasicSlashCommands, insertTableWithSize, parseSlashQuery } from './commands-basic';
 import { createAiSlashCommand } from './commands-ai';
 import { onIconThemeChange } from './icons';
 import { createTableGrid, type TableGridController } from './table-grid';
@@ -803,15 +804,12 @@ export function configureSlash(ctx: Ctx) {
 
           const textBefore = $from.parent.textBetween(0, $from.parentOffset, undefined, '\ufffc');
 
-          // 只有行首第一个字符为 `/` 时才触发斜杠命令
-          // （textBetween 以 \n 连接跨行文本，含换行说明 / 不在当前行首）
-          if (textBefore.charAt(0) !== '/' || textBefore.includes('\n')) return false;
-          const lastSlash = 0;
+          // 行首（允许带 Tab/空格缩进）第一个非空白字符为 `/` 时才触发斜杠命令
+          const query = parseSlashQuery(textBefore);
+          if (query === null) return false;
 
           // 每次打开菜单前刷新 AI 分组（随设置动态变化）
           menuView.refreshCommands();
-
-          const query = textBefore.slice(lastSlash + 1);
           menuView.filter(query);
 
           return true;

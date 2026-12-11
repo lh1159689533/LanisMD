@@ -12,7 +12,7 @@
 
 .milkdown-editor-root .ProseMirror ol {
   list-style-type: var(--lanismd-ol-marker-type);
-  padding-left: var(--lanismd-ol-padding-left);
+  /* padding-left: var(--lanismd-ol-padding-left); */
   margin: var(--lanismd-ol-margin);
 }
 

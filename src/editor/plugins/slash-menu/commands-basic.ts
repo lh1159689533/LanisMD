@@ -23,14 +23,29 @@ import type { SlashCommand } from './types';
 // 触发文本处理
 // ---------------------------------------------------------------------------
 
+/** 行首允许出现的缩进字符：空格、Tab、不换行空格、全角空格 */
+const LEADING_INDENT_RE = /^[ \t\u00a0\u3000]*/;
+
 /**
- * 删除行首 `/` 到光标之间的所有字符（即斜杠触发文本）
+ * 解析斜杠触发文本：行首（可带缩进）第一个非空白字符为 `/` 时返回其后的查询串，否则返回 null。
+ * Tab 缩进插件会把空格直接插入段落文本，因此需要跳过前导缩进再判断。
+ */
+export function parseSlashQuery(textBefore: string): string | null {
+  // textBetween 以 \n 连接跨行文本，含换行说明 / 不在当前行首
+  if (textBefore.includes('\n')) return null;
+  const indentLength = textBefore.match(LEADING_INDENT_RE)?.[0].length ?? 0;
+  if (textBefore.charAt(indentLength) !== '/') return null;
+  return textBefore.slice(indentLength + 1);
+}
+
+/**
+ * 删除行首（含缩进）到光标之间的所有字符（即斜杠触发文本）
  */
 export function removeSlashTrigger(view: EditorView) {
   const { state } = view;
   const { $from } = state.selection;
   const textBefore = $from.parent.textBetween(0, $from.parentOffset, undefined, '\ufffc');
-  if (textBefore.charAt(0) !== '/') return;
+  if (parseSlashQuery(textBefore) === null) return;
   const from = $from.start();
   const to = $from.pos;
   view.dispatch(state.tr.delete(from, to));
