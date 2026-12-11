@@ -228,6 +228,260 @@
   justify-content: center;
 }
 
+/* ===== 主题预览卡片（浅色/深色分组） ===== */
+.settings-theme-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--lanismd-spacing-md);
+}
+
+.settings-theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lanismd-spacing-xs);
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+/* 预览图容器：包裹预览卡片 + 选中对勾 */
+.settings-theme-card-preview {
+  position: relative;
+  display: block;
+  padding: 6px;
+  border: 2px solid var(--lanismd-editor-border);
+  border-radius: var(--lanismd-radius-lg);
+  background-color: var(--lanismd-editor-bg);
+  transition:
+    border-color var(--lanismd-transition-fast),
+    box-shadow var(--lanismd-transition-fast);
+}
+
+.settings-theme-card:hover .settings-theme-card-preview {
+  border-color: var(--lanismd-text-muted);
+}
+
+.settings-theme-card.selected .settings-theme-card-preview {
+  border-color: var(--lanismd-accent);
+  box-shadow: 0 0 0 3px var(--lanismd-accent-light);
+}
+
+/* 选中对勾：右上角圆形 */
+.settings-theme-card-check {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: var(--lanismd-accent-contrast, #ffffff);
+  background-color: var(--lanismd-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* 预览卡片主体：模拟窗口外观 */
+.settings-theme-preview {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 64px;
+  border-radius: var(--lanismd-radius-sm);
+  overflow: hidden;
+}
+
+.settings-theme-preview-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 14px;
+  padding: 0 6px;
+  flex-shrink: 0;
+}
+
+.settings-theme-preview-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.settings-theme-preview-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 左侧模拟侧栏 */
+.settings-theme-preview-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 18px;
+  padding: 5px 3px;
+  flex-shrink: 0;
+}
+
+.settings-theme-preview-sidebar-active {
+  height: 5px;
+  border-radius: 2px;
+}
+
+.settings-theme-preview-sidebar-line {
+  height: 3px;
+  border-radius: 2px;
+}
+
+/* 内容区：标题 + 文本行 + 色块 */
+.settings-theme-preview-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 6px 5px;
+  min-width: 0;
+}
+
+.settings-theme-preview-heading {
+  height: 6px;
+  width: 55%;
+  border-radius: 2px;
+}
+
+.settings-theme-preview-line {
+  height: 3px;
+  width: 90%;
+  border-radius: 2px;
+}
+
+.settings-theme-preview-line.is-short {
+  width: 65%;
+}
+
+.settings-theme-preview-swatches {
+  display: flex;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.settings-theme-preview-swatch {
+  width: 12px;
+  height: 8px;
+  border-radius: 2px;
+  border: 1px solid transparent;
+}
+
+/* 卡片下方中英双语名称：短名同行，放不下时中文/英文分行，仍放不下则各自省略 */
+.settings-theme-card-names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 4px;
+  padding: 0 2px;
+}
+
+.settings-theme-card-name-zh {
+  font-size: var(--lanismd-font-size-sm);
+  font-weight: 500;
+  color: var(--lanismd-editor-text);
+  max-width: 100%;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-theme-card-name-en {
+  font-size: 10px;
+  color: var(--lanismd-text-muted);
+  max-width: 100%;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-theme-card.selected .settings-theme-card-name-zh {
+  color: var(--lanismd-accent);
+}
+
+/* ===== 代码块高亮主题卡片选择器 ===== */
+
+/* 网格：3 列自适应，卡片比主题卡片略宽以容纳示例代码 */
+.settings-highlight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--lanismd-spacing-md);
+}
+
+.settings-highlight-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lanismd-spacing-xs);
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+/* 预览图容器：包裹示例代码 + 选中对勾 */
+.settings-highlight-card-preview {
+  position: relative;
+  display: block;
+  padding: 6px;
+  border: 2px solid var(--lanismd-editor-border);
+  border-radius: var(--lanismd-radius-lg);
+  background-color: var(--lanismd-editor-bg);
+  transition:
+    border-color var(--lanismd-transition-fast),
+    box-shadow var(--lanismd-transition-fast);
+}
+
+.settings-highlight-card:hover .settings-highlight-card-preview {
+  border-color: var(--lanismd-text-muted);
+}
+
+.settings-highlight-card.selected .settings-highlight-card-preview {
+  border-color: var(--lanismd-accent);
+  box-shadow: 0 0 0 3px var(--lanismd-accent-light);
+}
+
+.settings-highlight-card.selected .settings-theme-card-name-zh {
+  color: var(--lanismd-accent);
+}
+
+/* 示例代码容器：等宽字体、浅色卡片配深色文字，深色卡片配浅色文字 */
+.settings-highlight-preview {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-height: 64px;
+  padding: 8px 10px;
+  border-radius: var(--lanismd-radius-sm);
+  font-family: var(--lanismd-font-mono);
+  font-size: 10px;
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+/* 跟随主题卡片：用当前主题的代码块底色与文字色，示意随主题变化 */
+.settings-highlight-preview.is-auto {
+  background-color: var(--lanismd-code-bg, #f6f8fa);
+  color: var(--lanismd-editor-text);
+}
+
+.settings-highlight-preview-line {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ===== 快捷键列表 ===== */
 .settings-shortcuts .settings-section-title:first-child {
   padding-top: 0;

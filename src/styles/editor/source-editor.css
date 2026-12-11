@@ -28,6 +28,10 @@
 
 .source-editor-root .cm-content {
   padding: var(--lanismd-spacing-sm) 0;
+  /* 跟随全局自动换行设置：soft/hard 时换行，off 时不换行（出现水平滚动条） */
+  word-wrap: var(--lanismd-editor-word-wrap, normal);
+  overflow-wrap: var(--lanismd-editor-word-wrap, normal);
+  overflow-x: var(--lanismd-editor-overflow-x, clip);
 }
 
 .source-editor-root .cm-line {

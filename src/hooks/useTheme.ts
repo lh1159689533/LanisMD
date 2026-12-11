@@ -206,6 +206,16 @@ export function useTheme() {
     if (codeBlockConfig?.lineHeight) {
       root.style.setProperty('--lanismd-cm-line-height', `${codeBlockConfig.lineHeight}`);
     }
+
+    // 代码块高亮主题：通过 data-code-block-theme 属性作用域，
+    // 独立于编辑器主题切换代码块语法高亮配色（见 code-block-highlight.css）。
+    // 'auto'（或未设置）时移除属性，回退到编辑器主题自带的配色。
+    const highlightTheme = codeBlockConfig?.highlightTheme ?? 'auto';
+    if (highlightTheme === 'auto') {
+      root.removeAttribute('data-code-block-theme');
+    } else {
+      root.setAttribute('data-code-block-theme', highlightTheme);
+    }
   }, [
     config.editor.maxWidth,
     config.editor.fontSize,
@@ -214,5 +224,6 @@ export function useTheme() {
     config.editor.wordWrap,
     config.editor.codeBlock?.fontSize,
     config.editor.codeBlock?.lineHeight,
+    config.editor.codeBlock?.highlightTheme,
   ]);
 }

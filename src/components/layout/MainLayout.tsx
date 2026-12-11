@@ -4,6 +4,7 @@ import { StatusBar } from './StatusBar';
 import { WelcomeScreen } from './WelcomeScreen';
 import { AiChatPanel } from '@/components/ai-chat/AiChatPanel';
 import { EditorCore } from '@/editor/components/EditorCore';
+import { FloatingOutline } from '@/components/editor/FloatingOutline';
 import { GitDiffPanel } from '@/components/git/GitDiffPanel';
 import { CommitDialog } from '@/components/git/CommitDialog';
 import { CloneDialog } from '@/components/git/CloneDialog';
@@ -19,6 +20,10 @@ export function MainLayout() {
   const typewriterMode = useEditorStore((s) => s.typewriterMode);
   const aiChatOpen = useUIStore((s) => s.aiChatOpen);
   const aiOn = useSettingsStore((s) => s.config.ai?.enabled !== false);
+  // 悬浮大纲开关：默认开启，关闭时不渲染悬浮大纲
+  const showFloatingOutline = useSettingsStore(
+    (s) => s.config.editor?.showFloatingOutline !== false,
+  );
   // 查看 Git diff 时覆盖编辑区；编辑器保持挂载以保留滚动位置与撤销历史
   const showDiff = useGitStore((s) => s.diffTarget !== null);
 
@@ -36,6 +41,7 @@ export function MainLayout() {
           >
             {currentFile ? <EditorCore /> : <WelcomeScreen />}
           </div>
+          {!showDiff && currentFile && showFloatingOutline && <FloatingOutline />}
           {showDiff && <GitDiffPanel />}
           {aiOn && aiChatOpen && <AiChatPanel />}
         </div>

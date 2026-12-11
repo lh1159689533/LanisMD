@@ -1,0 +1,503 @@
+/**
+ * LanisMD - 代码块高亮主题（独立于编辑器主题）
+ *
+ * 通过 document.documentElement 的 data-code-block-theme 属性作用域，
+ * 覆盖代码块语法高亮与 CodeMirror 内部配色变量：
+ *   - --lanismd-syntax-*  语法高亮颜色（keyword/comment/string/...）
+ *   - --lanismd-cm-*      CodeMirror 编辑器配色（背景/文字/光标/选区/括号匹配）
+ *
+ * 仅影响代码块内部配色，不改变代码块外框、工具栏等与编辑器主题相关的变量。
+ * 当 data-code-block-theme 为 'auto' 或未设置时，回退到编辑器主题自带的配色。
+ *
+ * 导入位置：main.tsx（紧跟 themes/index.css 之后，确保优先级高于各主题）。
+ */
+
+/* ============================================================
+ * 朱墨 Cinnabar（朱砂墨浅色配色）
+ * ============================================================ */
+:root[data-code-block-theme='cinnabar'] {
+  --lanismd-cm-bg: #fbf3e8;
+  --lanismd-cm-text: #4a3a2a;
+  --lanismd-cm-gutter-bg: #f7ecdd;
+  --lanismd-cm-gutter-text: #b0a18c;
+  --lanismd-cm-line-active: rgba(162, 62, 46, 0.05);
+  --lanismd-cm-gutter-active: rgba(162, 62, 46, 0.08);
+  --lanismd-cm-cursor: #4a3a2a;
+  --lanismd-cm-selection: rgba(162, 62, 46, 0.18);
+  --lanismd-cm-bracket-match: rgba(162, 62, 46, 0.2);
+  --lanismd-cm-bracket-outline: rgba(162, 62, 46, 0.35);
+
+  --lanismd-syntax-keyword: #a23e2e;
+  --lanismd-syntax-comment: #9a8a76;
+  --lanismd-syntax-string: #6b5d3e;
+  --lanismd-syntax-number: #8a5a1a;
+  --lanismd-syntax-variable: #4a3a2a;
+  --lanismd-syntax-function: #b5562f;
+  --lanismd-syntax-type: #8a4a1a;
+  --lanismd-syntax-class: #8a4a1a;
+  --lanismd-syntax-definition: #c26a3a;
+  --lanismd-syntax-property: #8a5a1a;
+  --lanismd-syntax-operator: #a23e2e;
+  --lanismd-syntax-punctuation: #4a3a2a;
+  --lanismd-syntax-bool: #8a5a1a;
+  --lanismd-syntax-regexp: #6b5d3e;
+  --lanismd-syntax-tag: #7a5a2a;
+  --lanismd-syntax-attr-name: #8a5a1a;
+  --lanismd-syntax-attr-value: #6b5d3e;
+  --lanismd-syntax-meta: #9a8a76;
+}
+
+/* ============================================================
+ * GitHub（GitHub 官方浅色配色）
+ * ============================================================ */
+:root[data-code-block-theme='github'] {
+  --lanismd-cm-bg: #ffffff;
+  --lanismd-cm-text: #24292e;
+  --lanismd-cm-gutter-bg: #ffffff;
+  --lanismd-cm-gutter-text: #8c959f;
+  --lanismd-cm-line-active: rgba(36, 41, 46, 0.04);
+  --lanismd-cm-gutter-active: rgba(36, 41, 46, 0.06);
+  --lanismd-cm-cursor: #24292e;
+  --lanismd-cm-selection: rgba(3, 102, 214, 0.2);
+  --lanismd-cm-bracket-match: rgba(3, 102, 214, 0.2);
+  --lanismd-cm-bracket-outline: rgba(3, 102, 214, 0.35);
+
+  --lanismd-syntax-keyword: #cf222e;
+  --lanismd-syntax-comment: #6e7781;
+  --lanismd-syntax-string: #0a3069;
+  --lanismd-syntax-number: #0550ae;
+  --lanismd-syntax-variable: #24292e;
+  --lanismd-syntax-function: #8250df;
+  --lanismd-syntax-type: #953800;
+  --lanismd-syntax-class: #953800;
+  --lanismd-syntax-definition: #953800;
+  --lanismd-syntax-property: #0550ae;
+  --lanismd-syntax-operator: #24292e;
+  --lanismd-syntax-punctuation: #24292e;
+  --lanismd-syntax-bool: #0550ae;
+  --lanismd-syntax-regexp: #0a3069;
+  --lanismd-syntax-tag: #116329;
+  --lanismd-syntax-attr-name: #0550ae;
+  --lanismd-syntax-attr-value: #0a3069;
+  --lanismd-syntax-meta: #6e7781;
+}
+
+/* ============================================================
+ * Xcode（Xcode 默认浅色配色）
+ * ============================================================ */
+:root[data-code-block-theme='xcode'] {
+  --lanismd-cm-bg: #ffffff;
+  --lanismd-cm-text: #1f1f24;
+  --lanismd-cm-gutter-bg: #f6f6f6;
+  --lanismd-cm-gutter-text: #8a8a8e;
+  --lanismd-cm-line-active: rgba(0, 0, 0, 0.03);
+  --lanismd-cm-gutter-active: rgba(0, 0, 0, 0.05);
+  --lanismd-cm-cursor: #1f1f24;
+  --lanismd-cm-selection: rgba(100, 150, 210, 0.25);
+  --lanismd-cm-bracket-match: rgba(100, 150, 210, 0.25);
+  --lanismd-cm-bracket-outline: rgba(100, 150, 210, 0.4);
+
+  --lanismd-syntax-keyword: #aa0d91;
+  --lanismd-syntax-comment: #5d6c79;
+  --lanismd-syntax-string: #c41a16;
+  --lanismd-syntax-number: #1c00cf;
+  --lanismd-syntax-variable: #1f1f24;
+  --lanismd-syntax-function: #326d74;
+  --lanismd-syntax-type: #3e8087;
+  --lanismd-syntax-class: #3e8087;
+  --lanismd-syntax-definition: #aa0d91;
+  --lanismd-syntax-property: #326d74;
+  --lanismd-syntax-operator: #1f1f24;
+  --lanismd-syntax-punctuation: #1f1f24;
+  --lanismd-syntax-bool: #1c00cf;
+  --lanismd-syntax-regexp: #c41a16;
+  --lanismd-syntax-tag: #326d74;
+  --lanismd-syntax-attr-name: #6c36a9;
+  --lanismd-syntax-attr-value: #c41a16;
+  --lanismd-syntax-meta: #5d6c79;
+}
+
+/* ============================================================
+ * GitHub Dark（GitHub 官方深色配色）
+ * ============================================================ */
+:root[data-code-block-theme='github-dark'] {
+  --lanismd-cm-bg: #0d1117;
+  --lanismd-cm-text: #e6edf3;
+  --lanismd-cm-gutter-bg: #0d1117;
+  --lanismd-cm-gutter-text: #484f58;
+  --lanismd-cm-line-active: rgba(110, 118, 129, 0.1);
+  --lanismd-cm-gutter-active: rgba(110, 118, 129, 0.12);
+  --lanismd-cm-cursor: #e6edf3;
+  --lanismd-cm-selection: rgba(56, 139, 253, 0.25);
+  --lanismd-cm-bracket-match: rgba(56, 139, 253, 0.25);
+  --lanismd-cm-bracket-outline: rgba(56, 139, 253, 0.4);
+
+  --lanismd-syntax-keyword: #ff7b72;
+  --lanismd-syntax-comment: #8b949e;
+  --lanismd-syntax-string: #a5d6ff;
+  --lanismd-syntax-number: #79c0ff;
+  --lanismd-syntax-variable: #e6edf3;
+  --lanismd-syntax-function: #d2a8ff;
+  --lanismd-syntax-type: #ffa657;
+  --lanismd-syntax-class: #ffa657;
+  --lanismd-syntax-definition: #ffa657;
+  --lanismd-syntax-property: #79c0ff;
+  --lanismd-syntax-operator: #ff7b72;
+  --lanismd-syntax-punctuation: #e6edf3;
+  --lanismd-syntax-bool: #79c0ff;
+  --lanismd-syntax-regexp: #a5d6ff;
+  --lanismd-syntax-tag: #7ee787;
+  --lanismd-syntax-attr-name: #79c0ff;
+  --lanismd-syntax-attr-value: #a5d6ff;
+  --lanismd-syntax-meta: #8b949e;
+}
+
+/* ============================================================
+ * Atom One（Atom One Dark 配色）
+ * ============================================================ */
+:root[data-code-block-theme='atom-one'] {
+  --lanismd-cm-bg: #282c34;
+  --lanismd-cm-text: #abb2bf;
+  --lanismd-cm-gutter-bg: #282c34;
+  --lanismd-cm-gutter-text: #5c6370;
+  --lanismd-cm-line-active: rgba(171, 178, 191, 0.06);
+  --lanismd-cm-gutter-active: rgba(171, 178, 191, 0.08);
+  --lanismd-cm-cursor: #528bff;
+  --lanismd-cm-selection: rgba(97, 175, 239, 0.25);
+  --lanismd-cm-bracket-match: rgba(97, 175, 239, 0.3);
+  --lanismd-cm-bracket-outline: rgba(97, 175, 239, 0.45);
+
+  --lanismd-syntax-keyword: #c678dd;
+  --lanismd-syntax-comment: #5c6370;
+  --lanismd-syntax-string: #98c379;
+  --lanismd-syntax-number: #d19a66;
+  --lanismd-syntax-variable: #abb2bf;
+  --lanismd-syntax-function: #61afef;
+  --lanismd-syntax-type: #e5c07b;
+  --lanismd-syntax-class: #e5c07b;
+  --lanismd-syntax-definition: #e5c07b;
+  --lanismd-syntax-property: #61afef;
+  --lanismd-syntax-operator: #56b6c2;
+  --lanismd-syntax-punctuation: #abb2bf;
+  --lanismd-syntax-bool: #d19a66;
+  --lanismd-syntax-regexp: #98c379;
+  --lanismd-syntax-tag: #e06c75;
+  --lanismd-syntax-attr-name: #d19a66;
+  --lanismd-syntax-attr-value: #98c379;
+  --lanismd-syntax-meta: #5c6370;
+}
+
+/* ============================================================
+ * Tokyo Night（原深色主题配色，从 dark.css 迁移）
+ * ============================================================ */
+:root[data-code-block-theme='tokyo-night'] {
+  --lanismd-cm-bg: #1a1b26;
+  --lanismd-cm-text: #c0caf5;
+  --lanismd-cm-gutter-bg: #1a1b26;
+  --lanismd-cm-gutter-text: #3b4261;
+  --lanismd-cm-line-active: rgba(122, 162, 247, 0.06);
+  --lanismd-cm-gutter-active: rgba(122, 162, 247, 0.08);
+  --lanismd-cm-cursor: #c0caf5;
+  --lanismd-cm-selection: rgba(122, 162, 247, 0.2);
+  --lanismd-cm-bracket-match: rgba(122, 162, 247, 0.25);
+  --lanismd-cm-bracket-outline: rgba(122, 162, 247, 0.4);
+
+  --lanismd-syntax-keyword: #bb9af7;
+  --lanismd-syntax-comment: #565f89;
+  --lanismd-syntax-string: #9ece6a;
+  --lanismd-syntax-number: #ff9e64;
+  --lanismd-syntax-variable: #c0caf5;
+  --lanismd-syntax-function: #7aa2f7;
+  --lanismd-syntax-type: #2ac3de;
+  --lanismd-syntax-class: #bb9af7;
+  --lanismd-syntax-definition: #e0af68;
+  --lanismd-syntax-property: #7dcfff;
+  --lanismd-syntax-operator: #89ddff;
+  --lanismd-syntax-punctuation: #c0caf5;
+  --lanismd-syntax-bool: #ff9e64;
+  --lanismd-syntax-regexp: #9ece6a;
+  --lanismd-syntax-tag: #2ac3de;
+  --lanismd-syntax-attr-name: #bb9af7;
+  --lanismd-syntax-attr-value: #9ece6a;
+  --lanismd-syntax-meta: #565f89;
+}
+
+/* ============================================================
+ * Dracula（经典 Dracula 配色）
+ * ============================================================ */
+:root[data-code-block-theme='dracula'] {
+  --lanismd-cm-bg: #282a36;
+  --lanismd-cm-text: #f8f8f2;
+  --lanismd-cm-gutter-bg: #282a36;
+  --lanismd-cm-gutter-text: #6272a4;
+  --lanismd-cm-line-active: rgba(255, 255, 255, 0.04);
+  --lanismd-cm-gutter-active: rgba(255, 255, 255, 0.06);
+  --lanismd-cm-cursor: #f8f8f2;
+  --lanismd-cm-selection: rgba(189, 147, 249, 0.3);
+  --lanismd-cm-bracket-match: rgba(189, 147, 249, 0.3);
+  --lanismd-cm-bracket-outline: rgba(189, 147, 249, 0.45);
+
+  --lanismd-syntax-keyword: #ff79c6;
+  --lanismd-syntax-comment: #6272a4;
+  --lanismd-syntax-string: #f1fa8c;
+  --lanismd-syntax-number: #bd93f9;
+  --lanismd-syntax-variable: #f8f8f2;
+  --lanismd-syntax-function: #50fa7b;
+  --lanismd-syntax-type: #8be9fd;
+  --lanismd-syntax-class: #8be9fd;
+  --lanismd-syntax-definition: #ffb86c;
+  --lanismd-syntax-property: #8be9fd;
+  --lanismd-syntax-operator: #ff79c6;
+  --lanismd-syntax-punctuation: #f8f8f2;
+  --lanismd-syntax-bool: #bd93f9;
+  --lanismd-syntax-regexp: #f1fa8c;
+  --lanismd-syntax-tag: #ff79c6;
+  --lanismd-syntax-attr-name: #50fa7b;
+  --lanismd-syntax-attr-value: #f1fa8c;
+  --lanismd-syntax-meta: #6272a4;
+}
+
+/* ============================================================
+ * Monokai（经典 Monokai 配色）
+ * ============================================================ */
+:root[data-code-block-theme='monokai'] {
+  --lanismd-cm-bg: #272822;
+  --lanismd-cm-text: #f8f8f2;
+  --lanismd-cm-gutter-bg: #272822;
+  --lanismd-cm-gutter-text: #75715e;
+  --lanismd-cm-line-active: rgba(255, 255, 255, 0.04);
+  --lanismd-cm-gutter-active: rgba(255, 255, 255, 0.06);
+  --lanismd-cm-cursor: #f8f8f0;
+  --lanismd-cm-selection: rgba(73, 72, 62, 0.99);
+  --lanismd-cm-bracket-match: rgba(255, 255, 255, 0.15);
+  --lanismd-cm-bracket-outline: rgba(255, 255, 255, 0.3);
+
+  --lanismd-syntax-keyword: #f92672;
+  --lanismd-syntax-comment: #75715e;
+  --lanismd-syntax-string: #e6db74;
+  --lanismd-syntax-number: #ae81ff;
+  --lanismd-syntax-variable: #f8f8f2;
+  --lanismd-syntax-function: #a6e22e;
+  --lanismd-syntax-type: #66d9ef;
+  --lanismd-syntax-class: #a6e22e;
+  --lanismd-syntax-definition: #fd971f;
+  --lanismd-syntax-property: #66d9ef;
+  --lanismd-syntax-operator: #f92672;
+  --lanismd-syntax-punctuation: #f8f8f2;
+  --lanismd-syntax-bool: #ae81ff;
+  --lanismd-syntax-regexp: #e6db74;
+  --lanismd-syntax-tag: #f92672;
+  --lanismd-syntax-attr-name: #a6e22e;
+  --lanismd-syntax-attr-value: #e6db74;
+  --lanismd-syntax-meta: #75715e;
+}
+
+/* ============================================================
+ * Nord（原 nord 主题配色）
+ * ============================================================ */
+:root[data-code-block-theme='nord'] {
+  --lanismd-cm-bg: #2e3440;
+  --lanismd-cm-text: #eceff4;
+  --lanismd-cm-gutter-bg: #2e3440;
+  --lanismd-cm-gutter-text: #4c566a;
+  --lanismd-cm-line-active: rgba(136, 192, 208, 0.06);
+  --lanismd-cm-gutter-active: rgba(136, 192, 208, 0.08);
+  --lanismd-cm-cursor: #eceff4;
+  --lanismd-cm-selection: rgba(136, 192, 208, 0.2);
+  --lanismd-cm-bracket-match: rgba(136, 192, 208, 0.25);
+  --lanismd-cm-bracket-outline: rgba(136, 192, 208, 0.4);
+
+  --lanismd-syntax-keyword: #81a1c1;
+  --lanismd-syntax-comment: #616e88;
+  --lanismd-syntax-string: #a3be8c;
+  --lanismd-syntax-number: #b48ead;
+  --lanismd-syntax-variable: #eceff4;
+  --lanismd-syntax-function: #88c0d0;
+  --lanismd-syntax-type: #8fbcbb;
+  --lanismd-syntax-class: #8fbcbb;
+  --lanismd-syntax-definition: #d08770;
+  --lanismd-syntax-property: #88c0d0;
+  --lanismd-syntax-operator: #81a1c1;
+  --lanismd-syntax-punctuation: #eceff4;
+  --lanismd-syntax-bool: #b48ead;
+  --lanismd-syntax-regexp: #a3be8c;
+  --lanismd-syntax-tag: #81a1c1;
+  --lanismd-syntax-attr-name: #8fbcbb;
+  --lanismd-syntax-attr-value: #a3be8c;
+  --lanismd-syntax-meta: #616e88;
+}
+
+/* ============================================================
+ * Catppuccin Mocha（Catppuccin 深色配色）
+ * ============================================================ */
+:root[data-code-block-theme='catppuccin'] {
+  --lanismd-cm-bg: #1e1e2e;
+  --lanismd-cm-text: #cdd6f4;
+  --lanismd-cm-gutter-bg: #1e1e2e;
+  --lanismd-cm-gutter-text: #45475a;
+  --lanismd-cm-line-active: rgba(137, 180, 250, 0.06);
+  --lanismd-cm-gutter-active: rgba(137, 180, 250, 0.08);
+  --lanismd-cm-cursor: #cdd6f4;
+  --lanismd-cm-selection: rgba(137, 180, 250, 0.25);
+  --lanismd-cm-bracket-match: rgba(137, 180, 250, 0.25);
+  --lanismd-cm-bracket-outline: rgba(137, 180, 250, 0.4);
+
+  --lanismd-syntax-keyword: #cba6f7;
+  --lanismd-syntax-comment: #6c7086;
+  --lanismd-syntax-string: #a6e3a1;
+  --lanismd-syntax-number: #fab387;
+  --lanismd-syntax-variable: #cdd6f4;
+  --lanismd-syntax-function: #89b4fa;
+  --lanismd-syntax-type: #f9e2af;
+  --lanismd-syntax-class: #f9e2af;
+  --lanismd-syntax-definition: #fab387;
+  --lanismd-syntax-property: #89dceb;
+  --lanismd-syntax-operator: #89dceb;
+  --lanismd-syntax-punctuation: #cdd6f4;
+  --lanismd-syntax-bool: #fab387;
+  --lanismd-syntax-regexp: #a6e3a1;
+  --lanismd-syntax-tag: #f38ba8;
+  --lanismd-syntax-attr-name: #f9e2af;
+  --lanismd-syntax-attr-value: #a6e3a1;
+  --lanismd-syntax-meta: #6c7086;
+}
+
+/* ============================================================
+ * Rosé Pine（Rosé Pine 深色配色）
+ * ============================================================ */
+:root[data-code-block-theme='rose-pine'] {
+  --lanismd-cm-bg: #191724;
+  --lanismd-cm-text: #e0def4;
+  --lanismd-cm-gutter-bg: #191724;
+  --lanismd-cm-gutter-text: #6e6a86;
+  --lanismd-cm-line-active: rgba(235, 188, 186, 0.05);
+  --lanismd-cm-gutter-active: rgba(235, 188, 186, 0.08);
+  --lanismd-cm-cursor: #e0def4;
+  --lanismd-cm-selection: rgba(49, 116, 143, 0.3);
+  --lanismd-cm-bracket-match: rgba(49, 116, 143, 0.3);
+  --lanismd-cm-bracket-outline: rgba(49, 116, 143, 0.45);
+
+  --lanismd-syntax-keyword: #31748f;
+  --lanismd-syntax-comment: #6e6a86;
+  --lanismd-syntax-string: #f6c177;
+  --lanismd-syntax-number: #ebbcba;
+  --lanismd-syntax-variable: #e0def4;
+  --lanismd-syntax-function: #9ccfd8;
+  --lanismd-syntax-type: #c4a7e7;
+  --lanismd-syntax-class: #c4a7e7;
+  --lanismd-syntax-definition: #ebbcba;
+  --lanismd-syntax-property: #9ccfd8;
+  --lanismd-syntax-operator: #31748f;
+  --lanismd-syntax-punctuation: #e0def4;
+  --lanismd-syntax-bool: #ebbcba;
+  --lanismd-syntax-regexp: #f6c177;
+  --lanismd-syntax-tag: #31748f;
+  --lanismd-syntax-attr-name: #c4a7e7;
+  --lanismd-syntax-attr-value: #f6c177;
+  --lanismd-syntax-meta: #6e6a86;
+}
+
+/* ============================================================
+ * Vitesse（Vitesse 深色配色）
+ * ============================================================ */
+:root[data-code-block-theme='vitesse'] {
+  --lanismd-cm-bg: #121212;
+  --lanismd-cm-text: #dbd7ca;
+  --lanismd-cm-gutter-bg: #121212;
+  --lanismd-cm-gutter-text: #4d4d4d;
+  --lanismd-cm-line-active: rgba(219, 215, 202, 0.04);
+  --lanismd-cm-gutter-active: rgba(219, 215, 202, 0.06);
+  --lanismd-cm-cursor: #dbd7ca;
+  --lanismd-cm-selection: rgba(77, 147, 117, 0.3);
+  --lanismd-cm-bracket-match: rgba(77, 147, 117, 0.3);
+  --lanismd-cm-bracket-outline: rgba(77, 147, 117, 0.45);
+
+  --lanismd-syntax-keyword: #4d9375;
+  --lanismd-syntax-comment: #758575;
+  --lanismd-syntax-string: #c98a7d;
+  --lanismd-syntax-number: #4c9a91;
+  --lanismd-syntax-variable: #dbd7ca;
+  --lanismd-syntax-function: #80a665;
+  --lanismd-syntax-type: #4d9375;
+  --lanismd-syntax-class: #5da994;
+  --lanismd-syntax-definition: #80a665;
+  --lanismd-syntax-property: #bd976a;
+  --lanismd-syntax-operator: #cb7676;
+  --lanismd-syntax-punctuation: #dbd7ca;
+  --lanismd-syntax-bool: #4c9a91;
+  --lanismd-syntax-regexp: #c98a7d;
+  --lanismd-syntax-tag: #4d9375;
+  --lanismd-syntax-attr-name: #bd976a;
+  --lanismd-syntax-attr-value: #c98a7d;
+  --lanismd-syntax-meta: #758575;
+}
+
+/* ============================================================
+ * Solarized Light（Solarized 浅色配色）
+ * ============================================================ */
+:root[data-code-block-theme='solarized-light'] {
+  --lanismd-cm-bg: #fdf6e3;
+  --lanismd-cm-text: #657b83;
+  --lanismd-cm-gutter-bg: #fdf6e3;
+  --lanismd-cm-gutter-text: #93a1a1;
+  --lanismd-cm-line-active: rgba(7, 54, 66, 0.04);
+  --lanismd-cm-gutter-active: rgba(7, 54, 66, 0.06);
+  --lanismd-cm-cursor: #657b83;
+  --lanismd-cm-selection: rgba(38, 139, 210, 0.2);
+  --lanismd-cm-bracket-match: rgba(38, 139, 210, 0.2);
+  --lanismd-cm-bracket-outline: rgba(38, 139, 210, 0.35);
+
+  --lanismd-syntax-keyword: #859900;
+  --lanismd-syntax-comment: #93a1a1;
+  --lanismd-syntax-string: #2aa198;
+  --lanismd-syntax-number: #d33682;
+  --lanismd-syntax-variable: #657b83;
+  --lanismd-syntax-function: #268bd2;
+  --lanismd-syntax-type: #b58900;
+  --lanismd-syntax-class: #b58900;
+  --lanismd-syntax-definition: #cb4b16;
+  --lanismd-syntax-property: #268bd2;
+  --lanismd-syntax-operator: #859900;
+  --lanismd-syntax-punctuation: #657b83;
+  --lanismd-syntax-bool: #d33682;
+  --lanismd-syntax-regexp: #2aa198;
+  --lanismd-syntax-tag: #268bd2;
+  --lanismd-syntax-attr-name: #859900;
+  --lanismd-syntax-attr-value: #2aa198;
+  --lanismd-syntax-meta: #93a1a1;
+}
+
+/* ============================================================
+ * Solarized Dark（Solarized 深色配色）
+ * ============================================================ */
+:root[data-code-block-theme='solarized-dark'] {
+  --lanismd-cm-bg: #002b36;
+  --lanismd-cm-text: #839496;
+  --lanismd-cm-gutter-bg: #002b36;
+  --lanismd-cm-gutter-text: #586e75;
+  --lanismd-cm-line-active: rgba(255, 255, 255, 0.04);
+  --lanismd-cm-gutter-active: rgba(255, 255, 255, 0.06);
+  --lanismd-cm-cursor: #839496;
+  --lanismd-cm-selection: rgba(38, 139, 210, 0.25);
+  --lanismd-cm-bracket-match: rgba(38, 139, 210, 0.25);
+  --lanismd-cm-bracket-outline: rgba(38, 139, 210, 0.4);
+
+  --lanismd-syntax-keyword: #859900;
+  --lanismd-syntax-comment: #586e75;
+  --lanismd-syntax-string: #2aa198;
+  --lanismd-syntax-number: #d33682;
+  --lanismd-syntax-variable: #839496;
+  --lanismd-syntax-function: #268bd2;
+  --lanismd-syntax-type: #b58900;
+  --lanismd-syntax-class: #b58900;
+  --lanismd-syntax-definition: #cb4b16;
+  --lanismd-syntax-property: #268bd2;
+  --lanismd-syntax-operator: #859900;
+  --lanismd-syntax-punctuation: #839496;
+  --lanismd-syntax-bool: #d33682;
+  --lanismd-syntax-regexp: #2aa198;
+  --lanismd-syntax-tag: #268bd2;
+  --lanismd-syntax-attr-name: #859900;
+  --lanismd-syntax-attr-value: #2aa198;
+  --lanismd-syntax-meta: #586e75;
+}

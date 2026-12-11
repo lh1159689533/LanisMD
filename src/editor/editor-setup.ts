@@ -129,6 +129,7 @@ import { outlineSyncPlugin } from './plugins/outline-sync';
 import { editorKeymapPlugin } from './plugins/editor-keymap';
 import { focusModePlugin } from './plugins/focus-mode';
 import { typewriterPlugin } from './plugins/typewriter-mode';
+import { cursorStatusPlugin } from './plugins/cursor-status';
 import { aiKeymapPlugin, aiMarkdownBridgePlugin } from './plugins/ai-edit';
 import '@milkdown/kit/prose/view/style/prosemirror.css';
 import 'katex/dist/katex.min.css';
@@ -302,6 +303,7 @@ export function createEditor(root: HTMLElement, defaultValue: string) {
       .use(editorKeymapPlugin)
       .use(focusModePlugin)
       .use(typewriterPlugin)
+      .use(cursorStatusPlugin)
       .use(aiMarkdownBridgePlugin)
       .use(aiKeymapPlugin)
       .use(history)

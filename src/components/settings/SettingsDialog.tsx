@@ -1,18 +1,17 @@
 import { useState, useEffect, useMemo } from 'react';
-import {
-  RiCloseLine,
-  RiSunLine,
-  RiMoonLine,
-  RiComputerLine,
-  RiFolderOpenLine,
-  RiPaletteLine,
-} from 'react-icons/ri';
-import { TbLeaf, TbSnowflake, TbFlower } from 'react-icons/tb';
+import { RiCloseLine, RiFolderOpenLine, RiPaletteLine, RiCheckLine } from 'react-icons/ri';
 import { useUIStore } from '@/stores/ui-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { themeLoader, type ThemeMetadata } from '@/services';
 import { cn } from '@/utils/cn';
-import { BUILTIN_THEME_LIST, isCustomTheme, type BuiltinTheme } from '@/types/config';
+import {
+  BUILTIN_THEME_LIST,
+  CODE_BLOCK_HIGHLIGHT_THEME_LIST,
+  isCustomTheme,
+  type CodeBlockHighlightTheme,
+  type CodeBlockHighlightThemeInfo,
+  type ThemeInfo,
+} from '@/types/config';
 import type { AppConfig, ThemeMode } from '@/types';
 import {
   SettingsSelect,
@@ -25,6 +24,100 @@ import { GitSettings } from './GitSettings';
 import { McpSettings } from './McpSettings';
 
 import '../../styles/settings.css';
+
+// ---------------------------------------------------------------------------
+// 代码块语法高亮主题卡片选择器
+// ---------------------------------------------------------------------------
+
+/** 示例代码片段（用于预览卡片，展示各主题的语法高亮效果） */
+const HIGHLIGHT_SAMPLE_LINES: {
+  text: string;
+  colorKey: keyof CodeBlockHighlightThemeInfo['preview'];
+}[] = [
+  { text: 'class Brush(Tool):', colorKey: 'keyword' },
+  { text: '    # ink on paper', colorKey: 'comment' },
+  { text: '    def draw(n=42):', colorKey: 'func' },
+  { text: '        return "墨" * n', colorKey: 'string' },
+];
+
+/** 代码块高亮主题预览卡片：示例代码 + 各主题配色 */
+function CodeBlockHighlightPreview({ info }: { info: CodeBlockHighlightThemeInfo }) {
+  const { preview } = info;
+  // auto 主题无固定配色，用「跟随主题」占位样式（透明底 + 中性文字）
+  const isAuto = info.id === 'auto';
+
+  return (
+    <div
+      className={cn('settings-highlight-preview', isAuto && 'is-auto')}
+      style={isAuto ? undefined : { backgroundColor: preview.bg, color: preview.text }}
+    >
+      {HIGHLIGHT_SAMPLE_LINES.map((line) => (
+        <span
+          key={line.text}
+          className="settings-highlight-preview-line"
+          style={isAuto ? undefined : { color: preview[line.colorKey] ?? preview.text }}
+        >
+          {line.text}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** 代码块高亮主题卡片：预览 + 中英双语名称 + 选中态描边与对勾 */
+function CodeBlockHighlightCard({
+  info,
+  selected,
+  onClick,
+}: {
+  info: CodeBlockHighlightThemeInfo;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={info.name}
+      className={cn('settings-highlight-card', selected && 'selected')}
+    >
+      <span className="settings-highlight-card-preview">
+        <CodeBlockHighlightPreview info={info} />
+        {selected && (
+          <span className="settings-theme-card-check">
+            <RiCheckLine size={12} />
+          </span>
+        )}
+      </span>
+      <span className="settings-theme-card-names">
+        <span className="settings-theme-card-name-zh">{info.nameZh}</span>
+        <span className="settings-theme-card-name-en">{info.name}</span>
+      </span>
+    </button>
+  );
+}
+
+/** 代码块语法高亮主题选择器：卡片网格，选中态用强调色描边 */
+function CodeBlockHighlightThemePicker({
+  value,
+  onChange,
+}: {
+  value: CodeBlockHighlightTheme;
+  onChange: (value: CodeBlockHighlightTheme) => void;
+}) {
+  return (
+    <div className="settings-highlight-grid">
+      {CODE_BLOCK_HIGHLIGHT_THEME_LIST.map((info) => (
+        <CodeBlockHighlightCard
+          key={info.id}
+          info={info}
+          selected={value === info.id}
+          onClick={() => onChange(info.id)}
+        />
+      ))}
+    </div>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // 快捷键数据定义
@@ -94,32 +187,125 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
   },
 ];
 
-// 内置主题图标映射
-const BUILTIN_THEME_ICONS: Record<BuiltinTheme | 'system', React.ReactNode> = {
-  system: <RiComputerLine size={13} />,
-  light: <RiSunLine size={13} />,
-  dark: <RiMoonLine size={13} />,
-  sepia: <TbLeaf size={13} />,
-  nord: <TbSnowflake size={13} />,
-  // Bloom 系列 - 浅色
-  'bloom-petal': <TbFlower size={13} />,
-  'bloom-spring': <TbFlower size={13} />,
-  'bloom-amber': <TbFlower size={13} />,
-  'bloom-ink': <TbFlower size={13} />,
-  'bloom-mist': <TbFlower size={13} />,
-  'bloom-ripple': <TbFlower size={13} />,
-  'bloom-stone': <TbFlower size={13} />,
-  'bloom-verdant': <TbFlower size={13} />,
-  // Bloom 系列 - 深色
-  'bloom-petal-dark': <TbFlower size={13} />,
-  'bloom-spring-dark': <TbFlower size={13} />,
-  'bloom-amber-dark': <TbFlower size={13} />,
-  'bloom-ink-dark': <TbFlower size={13} />,
-  'bloom-mist-dark': <TbFlower size={13} />,
-  'bloom-ripple-dark': <TbFlower size={13} />,
-  'bloom-stone-dark': <TbFlower size={13} />,
-  'bloom-verdant-dark': <TbFlower size={13} />,
-};
+// ---------------------------------------------------------------------------
+// ThemePreviewCard - 主题预览卡片
+//
+// 每个主题用一张模拟界面外观的小卡片呈现：窗口条（macOS 圆点）+ 侧栏 +
+// 若干文本占位行 + 一个强调色色块，配色取自各主题的 CSS 变量（ThemeInfo.preview），
+// 让用户在选择前直观感受到主题的实际观感。
+// ---------------------------------------------------------------------------
+
+/** 主题预览卡片：模拟界面外观，配色来自主题 preview 字段 */
+function ThemePreviewCard({ theme }: { theme: ThemeInfo }) {
+  const { preview } = theme;
+  const isDark = theme.isDark;
+
+  return (
+    <div className="settings-theme-preview" style={{ backgroundColor: preview.editorBg }}>
+      {/* 窗口条：三个 macOS 圆点 */}
+      <div
+        className="settings-theme-preview-titlebar"
+        style={{ backgroundColor: preview.sidebarBg }}
+      >
+        <span className="settings-theme-preview-dot" style={{ backgroundColor: '#ff5f56' }} />
+        <span className="settings-theme-preview-dot" style={{ backgroundColor: '#ffbd2e' }} />
+        <span className="settings-theme-preview-dot" style={{ backgroundColor: '#27c93f' }} />
+      </div>
+
+      <div className="settings-theme-preview-body">
+        {/* 侧栏 */}
+        <div
+          className="settings-theme-preview-sidebar"
+          style={{ backgroundColor: preview.sidebarBg }}
+        >
+          <span
+            className="settings-theme-preview-sidebar-active"
+            style={{ backgroundColor: preview.accent }}
+          />
+          <span
+            className="settings-theme-preview-sidebar-line"
+            style={{ backgroundColor: preview.editorText, opacity: 0.2 }}
+          />
+          <span
+            className="settings-theme-preview-sidebar-line"
+            style={{ backgroundColor: preview.editorText, opacity: 0.2 }}
+          />
+          <span
+            className="settings-theme-preview-sidebar-line"
+            style={{ backgroundColor: preview.editorText, opacity: 0.2 }}
+          />
+        </div>
+
+        {/* 内容区：标题占位 + 文本行 + 色块 */}
+        <div className="settings-theme-preview-content">
+          <span
+            className="settings-theme-preview-heading"
+            style={{ backgroundColor: preview.editorText, opacity: 0.8 }}
+          />
+          <span
+            className="settings-theme-preview-line"
+            style={{ backgroundColor: preview.editorText, opacity: 0.25 }}
+          />
+          <span
+            className="settings-theme-preview-line"
+            style={{ backgroundColor: preview.editorText, opacity: 0.25 }}
+          />
+          <span
+            className="settings-theme-preview-line is-short"
+            style={{ backgroundColor: preview.editorText, opacity: 0.25 }}
+          />
+          {/* 强调色块 + 代码块背景 */}
+          <div className="settings-theme-preview-swatches">
+            <span
+              className="settings-theme-preview-swatch"
+              style={{ backgroundColor: preview.accent }}
+            />
+            <span
+              className="settings-theme-preview-swatch"
+              style={{
+                backgroundColor: preview.codeBg,
+                borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)',
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 单个主题选择卡片：预览图 + 中英双语名称 + 选中态描边与对勾 */
+function ThemeCard({
+  theme,
+  selected,
+  onClick,
+}: {
+  theme: ThemeInfo;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={theme.description}
+      className={cn('settings-theme-card', selected && 'selected')}
+    >
+      <span className="settings-theme-card-preview">
+        <ThemePreviewCard theme={theme} />
+        {selected && (
+          <span className="settings-theme-card-check">
+            <RiCheckLine size={12} />
+          </span>
+        )}
+      </span>
+      <span className="settings-theme-card-names">
+        <span className="settings-theme-card-name-zh">{theme.nameZh}</span>
+        <span className="settings-theme-card-name-en">{theme.name}</span>
+      </span>
+    </button>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // CodeBlockStylePicker - 代码块外观样式选择（缩略图卡片）
@@ -505,21 +691,44 @@ export function SettingsDialog() {
 
             {settingsActiveSection === 'appearance' && (
               <div className="settings-section">
-                {/* 内置主题 */}
-                <label className="settings-item-label">内置主题</label>
-                <div className="settings-theme-list">
-                  {BUILTIN_THEME_LIST.map((theme) => (
-                    <button
+                {/* 内置主题：按浅色/深色分组，卡片预览 */}
+                <label className="settings-item-label">浅色主题</label>
+                <div className="settings-theme-card-grid">
+                  {BUILTIN_THEME_LIST.filter((t) => t.id !== 'system' && !t.isDark).map((theme) => (
+                    <ThemeCard
                       key={theme.id}
+                      theme={theme}
+                      selected={isThemeSelected(theme.id)}
                       onClick={() => setConfig('theme', theme.id)}
-                      title={theme.description}
-                      className={cn('settings-theme-item', isThemeSelected(theme.id) && 'selected')}
-                    >
-                      <span className="settings-theme-icon">
-                        {BUILTIN_THEME_ICONS[theme.id as BuiltinTheme | 'system']}
-                      </span>
-                      <span>{theme.name}</span>
-                    </button>
+                    />
+                  ))}
+                </div>
+
+                <label className="settings-item-label" style={{ marginTop: '16px' }}>
+                  深色主题
+                </label>
+                <div className="settings-theme-card-grid">
+                  {BUILTIN_THEME_LIST.filter((t) => t.id !== 'system' && t.isDark).map((theme) => (
+                    <ThemeCard
+                      key={theme.id}
+                      theme={theme}
+                      selected={isThemeSelected(theme.id)}
+                      onClick={() => setConfig('theme', theme.id)}
+                    />
+                  ))}
+                </div>
+
+                <label className="settings-item-label" style={{ marginTop: '16px' }}>
+                  其他
+                </label>
+                <div className="settings-theme-card-grid">
+                  {BUILTIN_THEME_LIST.filter((t) => t.id === 'system').map((theme) => (
+                    <ThemeCard
+                      key={theme.id}
+                      theme={theme}
+                      selected={isThemeSelected(theme.id)}
+                      onClick={() => setConfig('theme', theme.id)}
+                    />
                   ))}
                 </div>
 
@@ -578,8 +787,31 @@ export function SettingsDialog() {
                   </button>
                 </div>
 
+                {/* 代码块外观样式 */}
+                <div className="settings-section-title">代码块外观</div>
+                <label className="settings-item-label">外观样式</label>
+                <CodeBlockStylePicker
+                  value={config.editor.codeBlock?.style ?? 'classic'}
+                  onChange={(v) => setNestedConfig('editor.codeBlock.style', v)}
+                />
+
+                <label className="settings-item-label" style={{ marginTop: '16px' }}>
+                  代码主题
+                </label>
+                <CodeBlockHighlightThemePicker
+                  value={config.editor.codeBlock?.highlightTheme ?? 'auto'}
+                  onChange={(v) =>
+                    setNestedConfig('editor.codeBlock.highlightTheme', v as CodeBlockHighlightTheme)
+                  }
+                />
+                <div className="settings-item-hint">
+                  <p>
+                    代码块的配色，独立于编辑器主题。有浅色与深色两个版本的配色会随页面主题切换；只有深色版本的配色会让代码块始终保持深色。
+                  </p>
+                </div>
+
                 {/* A3 - 侧边栏位置 */}
-                <div className="settings-section-title">布局</div>
+                <div className="settings-section-title">窗口</div>
                 <div className="settings-item">
                   <label className="settings-item-label">侧边栏位置</label>
                   <SettingsSegmentedControl
@@ -590,6 +822,28 @@ export function SettingsDialog() {
                     ]}
                     onChange={(v) => setNestedConfig('sidebar.position', v)}
                   />
+                </div>
+
+                {/* 悬浮大纲开关 */}
+                <div className="settings-item">
+                  <label className="settings-item-label">悬浮大纲</label>
+                  <button
+                    onClick={() =>
+                      setNestedConfig(
+                        'editor.showFloatingOutline',
+                        !(config.editor.showFloatingOutline !== false),
+                      )
+                    }
+                    className={cn(
+                      'settings-toggle',
+                      config.editor.showFloatingOutline !== false && 'checked',
+                    )}
+                  >
+                    <span className="settings-toggle-thumb" />
+                  </button>
+                </div>
+                <div className="settings-item-hint">
+                  <p>内容右侧的章节指示条与悬浮大纲卡片；关闭后编辑器不再显示。</p>
                 </div>
               </div>
             )}
@@ -722,11 +976,6 @@ export function SettingsDialog() {
 
                 {/* Code Block Settings */}
                 <div className="settings-section-title">代码块</div>
-                <label className="settings-item-label">外观样式</label>
-                <CodeBlockStylePicker
-                  value={config.editor.codeBlock?.style ?? 'classic'}
-                  onChange={(v) => setNestedConfig('editor.codeBlock.style', v)}
-                />
                 <div className="settings-item">
                   <label className="settings-item-label">字体大小</label>
                   <SettingsNumberInput

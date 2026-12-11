@@ -19,12 +19,15 @@ const DEFAULT_CONFIG: AppConfig = {
     defaultMode: 'wysiwyg',
     defaultTypewriterMode: false,
     defaultFocusMode: false,
+    showFloatingOutline: true,
     codeBlock: {
       showLineNumbers: true,
       // 与原先硬编码的 0.875rem / 1.6 保持一致，升级后外观不变
       fontSize: 14,
       lineHeight: 1.6,
       style: 'classic',
+      // 默认跟随编辑器主题
+      highlightTheme: 'auto',
     },
   },
   recentFiles: { maxCount: 20 },

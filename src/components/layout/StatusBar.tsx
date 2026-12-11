@@ -227,8 +227,16 @@ function CustomThemeSubmenu({
 }
 
 export function StatusBar() {
-  const { wordCount, charCount, lineCount, cursorLine, cursorColumn, mode, setMode } =
-    useEditorStore();
+  const {
+    wordCount,
+    charCount,
+    lineCount,
+    cursorLine,
+    cursorColumn,
+    readingTime,
+    mode,
+    setMode,
+  } = useEditorStore();
   const { config, setConfig } = useSettingsStore();
   const currentFile = useFileStore((s) => s.currentFile);
   const toggleAiChat = useUIStore((s) => s.toggleAiChat);
@@ -359,9 +367,13 @@ export function StatusBar() {
         <GitStatusItems />
         {currentFile && (
           <>
-            <span>
-              行 {cursorLine}, 列 {cursorColumn}
-            </span>
+            {mode === 'source' ? (
+              <span>
+                行 {cursorLine}, 列 {cursorColumn}
+              </span>
+            ) : (
+              <span>预计阅读 {readingTime} 分钟</span>
+            )}
             <span>{lineCount} 行</span>
             <span>{charCount} 字符</span>
             <span>{wordCount} 字</span>

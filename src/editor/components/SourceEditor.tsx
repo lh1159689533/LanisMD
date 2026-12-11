@@ -1,8 +1,14 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { EditorState } from '@codemirror/state';
-import { EditorView, keymap, highlightActiveLine, drawSelection } from '@codemirror/view';
+import {
+  EditorView,
+  keymap,
+  highlightActiveLine,
+  drawSelection,
+} from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
+import { languages } from '@codemirror/language-data';
 import {
   HighlightStyle,
   syntaxHighlighting,
@@ -74,6 +80,21 @@ const markdownHighlightStyle = HighlightStyle.define([
     fontFamily: 'var(--lanismd-font-mono)',
   },
   { tag: tags.processingInstruction, color: 'var(--lanismd-text-muted)' },
+  // 代码块内部的代码语法高亮（复用代码块的语法配色变量，与所见即所得模式保持一致）
+  { tag: tags.keyword, color: 'var(--lanismd-syntax-keyword)' },
+  { tag: tags.comment, color: 'var(--lanismd-syntax-comment)', fontStyle: 'italic' },
+  { tag: tags.string, color: 'var(--lanismd-syntax-string)' },
+  { tag: tags.number, color: 'var(--lanismd-syntax-number)' },
+  { tag: tags.bool, color: 'var(--lanismd-syntax-bool)' },
+  { tag: tags.regexp, color: 'var(--lanismd-syntax-regexp)' },
+  { tag: tags.typeName, color: 'var(--lanismd-syntax-type)' },
+  { tag: tags.className, color: 'var(--lanismd-syntax-class)' },
+  { tag: tags.function(tags.variableName), color: 'var(--lanismd-syntax-function)' },
+  { tag: tags.propertyName, color: 'var(--lanismd-syntax-property)' },
+  { tag: tags.operator, color: 'var(--lanismd-syntax-operator)' },
+  { tag: tags.tagName, color: 'var(--lanismd-syntax-tag)' },
+  { tag: tags.attributeName, color: 'var(--lanismd-syntax-attr-name)' },
+  { tag: tags.attributeValue, color: 'var(--lanismd-syntax-attr-value)' },
 ]);
 
 /**
@@ -161,6 +182,9 @@ export function SourceEditor() {
       ...(editorBracketMatching ? [bracketMatching()] : []),
       highlightActiveLine(),
 
+      // 自动换行：wordWrap 非 off 时启用 CodeMirror 折行（正确处理光标定位与滚动）
+      ...(editorWordWrap !== 'off' ? [EditorView.lineWrapping] : []),
+
       // 缩进宽度配置
       indentUnit.of(' '.repeat(editorTabSize)),
       EditorState.tabSize.of(editorTabSize),
@@ -168,8 +192,8 @@ export function SourceEditor() {
       // 键盘映射
       keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
 
-      // Markdown 语法支持
-      markdown(),
+      // Markdown 语法支持：codeLanguages 启用代码块内部的语言级语法高亮
+      markdown({ codeLanguages: languages }),
       syntaxHighlighting(markdownHighlightStyle, { fallback: true }),
 
       // 统一主题（使用 CSS 变量，自动跟随主题切换）
@@ -269,7 +293,6 @@ export function SourceEditor() {
     <div
       ref={containerRef}
       className="source-editor-root"
-      style={{ maxWidth: 'var(--lanismd-editor-max-width)' }}
       spellCheck={false}
       autoCorrect="off"
       autoCapitalize="off"
