@@ -45,6 +45,9 @@ export default {
       maxWidth: {
         editor: 'var(--lanismd-editor-max-width)',
       },
+      zIndex: {
+        100: '100',
+      },
     },
   },
   plugins: [require('tailwindcss-animate'), require('@tailwindcss/typography')],

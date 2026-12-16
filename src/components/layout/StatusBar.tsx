@@ -227,16 +227,8 @@ function CustomThemeSubmenu({
 }
 
 export function StatusBar() {
-  const {
-    wordCount,
-    charCount,
-    lineCount,
-    cursorLine,
-    cursorColumn,
-    readingTime,
-    mode,
-    setMode,
-  } = useEditorStore();
+  const { wordCount, charCount, lineCount, cursorLine, cursorColumn, readingTime, mode, setMode } =
+    useEditorStore();
   const { config, setConfig } = useSettingsStore();
   const currentFile = useFileStore((s) => s.currentFile);
   const toggleAiChat = useUIStore((s) => s.toggleAiChat);
@@ -463,7 +455,7 @@ export function StatusBar() {
               className={cn(
                 'absolute bottom-full right-0 mb-1 min-w-[140px]',
                 'rounded-md border border-[var(--lanismd-editor-border)]',
-                'z-10 bg-[var(--lanismd-editor-bg)] py-1 shadow-lg',
+                'z-100 bg-[var(--lanismd-editor-bg)] py-1 shadow-lg',
               )}
             >
               {/* 基础主题 */}
