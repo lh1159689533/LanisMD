@@ -9,7 +9,21 @@ import {
 import type { Ctx } from '@milkdown/kit/ctx';
 import { EditorState } from '@milkdown/kit/prose/state';
 import { Fragment, type Node as ProseNode } from '@milkdown/kit/prose/model';
-import { commonmark, headingIdGenerator, headingSchema } from '@milkdown/kit/preset/commonmark';
+import {
+  schema as commonmarkSchema,
+  inputRules as commonmarkInputRules,
+  markInputRules as commonmarkMarkInputRules,
+  commands as commonmarkCommands,
+  keymap as commonmarkKeymap,
+  plugins as commonmarkPlugins,
+  inlineCodeSchema,
+  inlineCodeAttr,
+  inlineCodeInputRule,
+  inlineCodeKeymap,
+  toggleInlineCodeCommand,
+  headingIdGenerator,
+  headingSchema,
+} from '@milkdown/kit/preset/commonmark';
 import {
   remarkGFMPlugin,
   schema as gfmSchema,
@@ -103,6 +117,15 @@ import {
   mathInlineDollarTriggerPlugin,
 } from './plugins/math-inline';
 import {
+  inlineCodeNodeSchema,
+  inlineCodeDelimiterMarkSchema,
+  inlineCodeInputRulePlugin,
+  inlineCodeKeymapPlugin,
+  inlineCodeIntegrityPlugin,
+  inlineCodeBoundaryInputPlugin,
+  inlineCodeActivationPlugin,
+} from './plugins/inline-code';
+import {
   remarkMathBlock,
   mathBlockSchema,
   mathBlockView,
@@ -145,6 +168,20 @@ import type { EditorView } from '@milkdown/kit/prose/view';
 const strikethroughDoubleTildeInputRule = $inputRule((ctx) => {
   return markRule(/(?<![\w:/])~~(.+?)~~$/, strikethroughSchema.type(ctx));
 });
+
+// 组合 commonmark 插件：
+// - 排除 inlineCode mark 相关的 schema / input rule / keymap / command，
+//   由自定义 inline-code 插件（inline_code node，反引号作为真实字符）接管 `` ` `` 语法
+const commonmark = [
+  commonmarkSchema.filter(
+    (p) => p !== inlineCodeAttr && p !== inlineCodeSchema.ctx && p !== inlineCodeSchema.mark,
+  ),
+  commonmarkInputRules,
+  commonmarkMarkInputRules.filter((p) => p !== inlineCodeInputRule),
+  commonmarkCommands.filter((p) => p !== toggleInlineCodeCommand),
+  commonmarkKeymap.filter((p) => p !== inlineCodeKeymap.ctx && p !== inlineCodeKeymap.shortcuts),
+  commonmarkPlugins,
+].flat();
 
 // 组合 GFM 插件：
 // - 排除 markInputRules，用仅匹配 ~~text~~ 的自定义版本替代
@@ -231,6 +268,13 @@ export function createEditor(root: HTMLElement, defaultValue: string) {
       .config(configureCodeBlock)
       .use(commonmark)
       .use(gfm)
+      .use(inlineCodeNodeSchema)
+      .use(inlineCodeDelimiterMarkSchema)
+      .use(inlineCodeInputRulePlugin)
+      .use(inlineCodeKeymapPlugin)
+      .use(inlineCodeIntegrityPlugin)
+      .use(inlineCodeBoundaryInputPlugin)
+      .use(inlineCodeActivationPlugin)
       .use(frontMatterSchema)
       .use(remarkFrontMatter)
       .use(frontMatterView)

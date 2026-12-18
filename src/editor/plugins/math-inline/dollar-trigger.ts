@@ -44,13 +44,17 @@ export function createDollarAutoCompleteRule(): InputRule {
     if (marks.some((m) => m.type.name === 'code_inline' || m.type.name === 'code')) {
       return null;
     }
+    // 排除 inline_code node（行内代码反引号内的 $ 不应触发公式补全）
+    for (let depth = $pos.depth; depth >= 0; depth--) {
+      if ($pos.node(depth).type.name === 'inline_code') return null;
+    }
 
     // 检查前一个字符是否是 $
-    const hasDollarBefore = start > 0 &&
-      state.doc.textBetween(start - 1, start, '\0') === '$';
+    const hasDollarBefore = start > 0 && state.doc.textBetween(start - 1, start, '\0') === '$';
 
     // 检查后一个字符是否是 $
-    const hasDollarAfter = end < state.doc.content.size &&
+    const hasDollarAfter =
+      end < state.doc.content.size &&
       state.doc.textBetween(end, Math.min(end + 1, state.doc.content.size), '\0') === '$';
 
     // 特殊情况：光标在 $|$ 中间再输入 $

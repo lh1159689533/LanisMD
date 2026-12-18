@@ -33,6 +33,7 @@ import {
   insertBlockAtCursor,
 } from './image-block';
 import { runAiCommand } from './ai-edit';
+import { toggleInlineCode, isInlineCodeActive } from './inline-code';
 
 // ---------------------------------------------------------------------------
 // 辅助函数
@@ -428,6 +429,8 @@ interface ToolbarButton {
   markName: string | null;
   /** 自定义操作处理器（覆盖默认的 toggleMark） */
   action?: (view: EditorView) => void;
+  /** 自定义激活态判断（优先于 markName；用于 node 型格式如行内代码） */
+  isActive?: (state: EditorState) => boolean;
   /** 追加到按钮上的额外 class（用于 AI 等特殊样式） */
   extraClass?: string;
   /** 动态显隐：返回 false 时按钮会被隐藏 */
@@ -508,7 +511,12 @@ class TooltipToolbarView {
       id: 'code',
       icon: icons.code,
       title: withShortcut('行内代码', 'inlineCode'),
-      markName: 'inlineCode',
+      markName: null,
+      action: (view) => {
+        toggleInlineCode(view.state, view.dispatch);
+        view.focus();
+      },
+      isActive: (state) => isInlineCodeActive(state),
     },
     {
       id: 'link',
@@ -812,10 +820,18 @@ class TooltipToolbarView {
         }
       }
 
-      if (def.id.startsWith('separator') || !def.markName) return;
+      if (def.id.startsWith('separator')) return;
 
       const btn = this.buttons.get(def.id);
       if (!btn) return;
+
+      // 自定义激活态判断（node 型格式，如行内代码）
+      if (def.isActive) {
+        btn.dataset.active = String(def.isActive(state));
+        return;
+      }
+
+      if (!def.markName) return;
 
       const markType = state.schema.marks[def.markName];
       if (markType) {

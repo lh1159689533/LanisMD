@@ -1,0 +1,38 @@
+/**
+ * @changelog
+ * | 版本   | 变更说明                                                     | 关联 |
+ * | v1.0.0 | 初始实现：反引号真实字符的弱化样式 + 行内代码容器样式          | REQ: 行内代码反引号真实字符 |
+ * | v1.0.1 | 反引号改为「进入显示、离开收起」：默认隐藏（0 宽），           | REQ: 行内代码反引号真实字符 |
+ * |        | 光标进入 inline_code node 时显示并淡化                        | |
+ * /@changelog
+ *
+ * @author hhhuilli
+ */
+/**
+ * Inline Code Styles
+ *
+ * 行内代码反引号真实字符的样式：
+ * - inline_code node 渲染为 <code class="lanismd-inline-code">，
+ *   背景/字体等基础样式由 typography.css 的 `.ProseMirror code` 提供
+ * - 反引号是文档真实文本，默认「收起」（视觉隐藏但不影响光标/复制），
+ *   光标进入 node（激活）时显示并淡化，类似 Typora
+ */
+
+/*
+ * 反引号分隔符：默认收起（0 宽、透明，保留文档位置与光标可达性）
+ * 用 font-size: 0 + opacity: 0 而非 display: none，避免破坏行内布局与光标定位
+ */
+.milkdown-editor-root .ProseMirror code.lanismd-inline-code .lanismd-inline-code-delimiter {
+  font-size: 0;
+  opacity: 0;
+  color: var(--lanismd-inline-code-delimiter-color, var(--lanismd-text-secondary, #64748b));
+}
+
+/* 激活态（光标进入）：反引号恢复显示并淡化 */
+.milkdown-editor-root
+  .ProseMirror
+  code.lanismd-inline-code.lanismd-inline-code-active
+  .lanismd-inline-code-delimiter {
+  font-size: inherit;
+  opacity: 0.6;
+}
