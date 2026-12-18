@@ -9,12 +9,13 @@
  * | 版本   | 变更说明              | 关联           |
  * | v1.0.0 | 初始实现：对话消息 | REQ: AI 对话框 |
  * | v1.1.0 | 提问行内展示标签；回复展示技能与思考过程步骤 | REQ: AI 技能 |
+ * | v1.2.0 | 思考内容按行拆分渲染，避免流式更新反复重排整段文本 | REQ: 修复展开思考过程卡死 |
  * /@changelog
  *
  * @author hhhuilli
  */
 
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import {
   RiArrowDownSLine,
   RiArrowRightSLine,
@@ -104,6 +105,23 @@ function formatDuration(ms: number): string {
   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
 
+/**
+ * 思考内容：按行拆分为独立块。
+ * 流式追加时只有末尾行变化，先前行的 DOM 与排版可复用，避免整段长文本反复重排拖死主线程。
+ */
+const ReasoningText = memo(function ReasoningText({ text }: { text: string }) {
+  const lines = useMemo(() => text.split('\n'), [text]);
+  return (
+    <div className="lanismd-ai-chat-reasoning-text">
+      {lines.map((line, index) => (
+        <div key={index} className="lanismd-ai-chat-reasoning-line">
+          {line}
+        </div>
+      ))}
+    </div>
+  );
+});
+
 /** 回复的处理过程：使用的技能 + 思考过程，均可折叠 */
 function ProcessSteps({ turn, hasContent }: { turn: AiChatTurn; hasContent: boolean }) {
   const skills = useSkills();
@@ -157,7 +175,7 @@ function ProcessSteps({ turn, hasContent }: { turn: AiChatTurn; hasContent: bool
             <span>{reasoningLabel}</span>
             {showReasoning ? <RiArrowDownSLine size={14} /> : <RiArrowRightSLine size={14} />}
           </button>
-          {showReasoning && <div className="lanismd-ai-chat-reasoning-text">{turn.reasoning}</div>}
+          {showReasoning && <ReasoningText text={turn.reasoning} />}
         </div>
       )}
     </div>

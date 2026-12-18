@@ -64,8 +64,7 @@ export interface AiChatMessage {
 
 /** 多模态内容块 */
 export type AiChatContentPart =
-  | { type: 'text'; text: string }
-  | { type: 'image'; source: { mimeType: string; data: string } };
+  { type: 'text'; text: string } | { type: 'image'; source: { mimeType: string; data: string } };
 
 /** 单次请求的生成参数（由指令内置，不再提供全局设置） */
 export interface AiGeneration {
@@ -206,9 +205,23 @@ export interface AiChatTurn {
 }
 
 /**
+ * 技能附带的文本文件（来自 ZIP 包内的 references / scripts 等）。
+ *
+ * 仅保存文本内容；图片等二进制资源无法内联到提示词中，导入时会被忽略。
+ */
+export interface AiSkillFile {
+  /** 相对技能根目录的路径（统一使用 / 分隔） */
+  path: string;
+  /** 文件文本内容 */
+  content: string;
+  /** 内容过长被截断 */
+  truncated?: boolean;
+}
+
+/**
  * 自定义技能：为 AI 对话注入一段专业指令（角色、工作流程、输出规范等）
  *
- * 可在设置中手动编写，或从 SKILL.md（front-matter 含 name / description，正文为指令）导入。
+ * 可在设置中手动编写，或从 SKILL.md / 包含 SKILL.md 的 ZIP 技能包导入。
  */
 export interface AiSkill {
   id: string;
@@ -217,6 +230,8 @@ export interface AiSkill {
   description: string;
   /** 技能指令（Markdown），作为 system prompt 的一部分发送 */
   instructions: string;
+  /** 附带文件（references / scripts 等），随技能指令一并发送 */
+  files?: AiSkillFile[];
   /** 默认启用：每次发送后输入区恢复为默认技能时自动带上 */
   defaultEnabled?: boolean;
 }

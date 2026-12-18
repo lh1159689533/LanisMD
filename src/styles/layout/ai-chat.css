@@ -390,13 +390,20 @@
 .lanismd-ai-chat-reasoning-text {
   max-height: 220px;
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   margin-top: 2px;
   padding: 6px 10px;
   border-left: 2px solid var(--lanismd-editor-border);
   font-size: var(--lanismd-font-size-xs);
   line-height: 1.6;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   color: var(--lanismd-text-muted);
+}
+
+.lanismd-ai-chat-reasoning-line {
+  min-height: 1.6em;
 }
 
 /* 消息底栏 */

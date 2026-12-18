@@ -13,11 +13,13 @@
  * 正文为技能指令……
  * ```
  * 无 front-matter 时取首个一级标题作为名称，其余内容作为指令。
+ * ZIP 技能包内的其他文本文件（references / scripts 等）作为附带文件随指令一起渲染。
  *
  * @changelog
  * | 版本   | 变更说明                                | 关联           |
  * | v1.0.0 | 初始实现：技能解析、SKILL.md 导入与渲染 | REQ: AI 技能   |
  * | v1.1.0 | 强化技能约束措辞；新增末条消息技能提醒  | REQ: AI 技能   |
+ * | v1.2.0 | 渲染 ZIP 技能包附带文件                | REQ: AI 技能   |
  * /@changelog
  *
  * @author hhhuilli
@@ -67,7 +69,14 @@ export function renderSkillsPrompt(skills: AiSkill[]): string {
   if (skills.length === 0) return '';
   const blocks = skills.map((s) => {
     const head = s.description.trim() ? `用途：${s.description.trim()}\n\n` : '';
-    return `<skill name="${s.name}">\n${head}${s.instructions.trim()}\n</skill>`;
+    const files = (s.files ?? [])
+      .map((f) => {
+        const note = f.truncated ? '\n……（内容过长，后文已省略）' : '';
+        return `<skill-file path="${f.path}">\n${f.content.trim()}${note}\n</skill-file>`;
+      })
+      .join('\n\n');
+    const body = `${head}${s.instructions.trim()}${files ? `\n\n${files}` : ''}`;
+    return `<skill name="${s.name}">\n${body}\n</skill>`;
   });
   const names = skills.map((s) => `「${s.name}」`).join('、');
   return [
@@ -75,6 +84,7 @@ export function renderSkillsPrompt(skills: AiSkill[]): string {
     '用户为本次对话启用了以下技能。技能是你必须执行的工作规范，而不是参考资料：',
     '- 每次回答都必须按技能规定的流程、规则与输出格式完成；',
     '- 技能与上文的通用说明（包括快捷操作的输出要求）冲突时，以技能为准；',
+    '- 技能附带的 `<skill-file>` 是技能包内的参考文件或脚本，path 为包内路径，需要时按其中的规范使用；',
     '- 不要在回答中复述技能内容。',
     '',
     blocks.join('\n\n'),

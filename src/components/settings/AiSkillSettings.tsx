@@ -1,15 +1,16 @@
 /**
- * 技能设置：新增 / 编辑（弹窗）/ 删除 / 从 SKILL.md 导入
+ * 技能设置：新增 / 编辑（弹窗）/ 删除 / 从 SKILL.md 或 ZIP 技能包导入
  *
  * 技能在 AI 对话中按对话启用，其指令会作为 system prompt 的一部分发送。
- * 导入使用浏览器文件选择（桌面端与浏览器模式通用），支持一次选择多个 .md 文件。
+ * 导入使用浏览器文件选择（桌面端与浏览器模式通用），支持一次选择多个 .md / .zip 文件；
+ * ZIP 包内的 references、scripts 等文本文件会随技能一并附带。
  *
  * @changelog
  * | 版本   | 变更说明                          | 关联         |
  * | v1.0.0 | 初始实现：技能管理与 SKILL.md 导入 | REQ: AI 技能 |
  * | v1.1.0 | 新增 / 编辑改为弹窗                | REQ: AI 技能 |
  * | v1.2.0 | 列表改为卡片，hover 悬浮操作图标   | REQ: AI 技能 |
- * | v1.2.0 | 列表改为卡片，hover 悬浮操作图标   | REQ: AI 技能 |
+ * | v1.3.0 | 支持导入 ZIP 技能包及其附带文件    | REQ: AI 技能 |
  * /@changelog
  *
  * @author hhhuilli
@@ -21,6 +22,7 @@ import { RiAddLine, RiDeleteBinLine, RiEditLine, RiUpload2Line } from 'react-ico
 
 import { Dialog } from '@/components/common/Dialog';
 import { MAX_SKILL_INSTRUCTIONS, createSkillId, parseSkillMarkdown } from '@/services/ai/skills';
+import { isZipFile, parseSkillZip } from '@/services/ai/skill-zip';
 import { estimateTokens } from '@/services/ai/token-budget';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useUIStore } from '@/stores/ui-store';
@@ -76,7 +78,15 @@ function SkillDialog({
         <span className="settings-ai-prompt-error">{error}</span>
       ) : (
         <span className="settings-ai-skill-tokens">
-          约 {estimateTokens(draft.instructions + draft.description)} tokens
+          约{' '}
+          {estimateTokens(
+            [
+              draft.instructions,
+              draft.description,
+              ...(draft.files ?? []).map((f) => f.content),
+            ].join('\n'),
+          )}{' '}
+          tokens
         </span>
       )}
       <button className="settings-button" onClick={onCancel}>
@@ -126,6 +136,21 @@ function SkillDialog({
           onChange={(e) => onChange({ ...draft, instructions: e.target.value })}
           rows={8}
         />
+        {draft.files && draft.files.length > 0 && (
+          <div className="settings-ai-skill-files">
+            <div className="settings-ai-skill-files-title">附带文件（{draft.files.length}）</div>
+            <ul className="settings-ai-skill-files-list">
+              {draft.files.map((file) => (
+                <li key={file.path} className="settings-ai-skill-file" title={file.path}>
+                  <span className="settings-ai-skill-file-path">{file.path}</span>
+                  <span className="settings-ai-skill-file-meta">
+                    {file.content.length} 字{file.truncated ? '（已截断）' : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="settings-item">
           <label className="settings-item-label">默认启用</label>
           <button
@@ -156,6 +181,7 @@ export function AiSkillSettings() {
       name: draft.name.trim(),
       description: draft.description.trim(),
       instructions: draft.instructions.trim(),
+      ...(draft.files?.length ? { files: draft.files } : {}),
       ...(draft.defaultEnabled ? { defaultEnabled: true } : {}),
     };
     const exists = skills.some((s) => s.id === next.id);
@@ -184,18 +210,23 @@ export function AiSkillSettings() {
     let pool = [...skills];
     for (const file of Array.from(files)) {
       try {
-        const parsed = parseSkillMarkdown(await file.text(), file.name);
-        if (!parsed) {
+        const parsedList = isZipFile(file)
+          ? await parseSkillZip(await file.arrayBuffer())
+          : [parseSkillMarkdown(await file.text(), file.name)];
+        const valid = parsedList.filter((p): p is NonNullable<typeof p> => Boolean(p));
+        if (valid.length === 0) {
           failed.push(file.name);
           continue;
         }
-        const skill: AiSkill = {
-          id: createSkillId(),
-          ...parsed,
-          name: uniqueName(parsed.name, pool),
-        };
-        imported.push(skill);
-        pool = [...pool, skill];
+        for (const parsed of valid) {
+          const skill: AiSkill = {
+            id: createSkillId(),
+            ...parsed,
+            name: uniqueName(parsed.name, pool),
+          };
+          imported.push(skill);
+          pool = [...pool, skill];
+        }
       } catch {
         failed.push(file.name);
       }
@@ -206,7 +237,10 @@ export function AiSkillSettings() {
       addToast({ type: 'success', message: `已导入 ${imported.length} 个技能` });
     }
     if (failed.length > 0) {
-      addToast({ type: 'error', message: `以下文件没有可用的技能指令：${failed.join('、')}` });
+      addToast({
+        type: 'error',
+        message: `以下文件解析失败或未包含 SKILL.md：${failed.join('、')}`,
+      });
     }
   };
 
@@ -216,8 +250,9 @@ export function AiSkillSettings() {
         <p>
           技能可在 AI 对话中启用（输入区的「技能」按钮或键入
           /），只对本次发送的消息生效（发送后恢复为默认启用的技能），其指令会随该消息发送给模型，
-          用于固定角色、工作流程或输出规范。可直接导入 SKILL.md（front-matter 中的 name /
-          description 作为名称与说明，正文作为指令）。
+          用于固定角色、工作流程或输出规范。可直接导入 SKILL.md，或导入包含 SKILL.md 的 ZIP
+          技能包（front-matter 中的 name / description 作为名称与说明，正文作为指令，包内
+          references、scripts 等文本文件作为附带文件一并发送）。
         </p>
       </div>
 
@@ -272,12 +307,12 @@ export function AiSkillSettings() {
         </button>
         <button className="settings-button" onClick={() => fileInputRef.current?.click()}>
           <RiUpload2Line size={14} />
-          <span>从 SKILL.md 导入</span>
+          <span>从 SKILL.md / ZIP 导入</span>
         </button>
         <input
           ref={fileInputRef}
           type="file"
-          accept=".md,.markdown,text/markdown"
+          accept=".md,.markdown,.zip,text/markdown,application/zip,application/x-zip-compressed"
           multiple
           hidden
           onChange={(e) => {

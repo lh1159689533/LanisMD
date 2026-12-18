@@ -12,6 +12,7 @@
  * | v1.3.0 | 记录思考耗时                     | REQ: AI 技能   |
  * | v1.4.0 | 技能按消息生效，发送后恢复默认   | REQ: AI 技能   |
  * | v1.5.0 | 发送前读取图片附件 base64 并以多模态发送 | REQ: AI 对话框支持图片 |
+ * | v1.6.0 | 流式增量节流合并，避免高频重渲染导致界面卡死 | REQ: 修复展开思考过程卡死 |
  * /@changelog
  *
  * @author hhhuilli
@@ -41,6 +42,13 @@ import { defaultSkillIds, renderSkillsPrompt, renderSkillsReminder, resolveSkill
 
 /** 单个参考内容的最大保存长度（字符），超出部分截断 */
 const MAX_ATTACHMENT_CHARS = 120_000;
+/**
+ * 流式更新合并间隔（毫秒）。
+ * 推理模型每个 token 都会推送增量，若每次都写入 store，面板会按 token 重渲染；
+ * 展开的思考文本很长时每次都会触发全量文本重排，主线程被占满导致界面卡死。
+ * 按固定间隔合并多次增量，结束时再立即冲刷最终状态。
+ */
+const STREAM_UPDATE_INTERVAL = 80;
 
 /** 对话 id -> 进行中的会话 */
 const sessions = new Map<string, AiSession>();
@@ -188,30 +196,83 @@ async function generateReply(conversationId: string, runtime: AiRuntime): Promis
     useAiChatStore.getState().updateTurn(conversationId, reply.id, patch);
 
   let reasoning = '';
-  let reasoningMs: number | undefined;
+  // 待刷新的流式字段：多次增量合并后一次性写入 store
+  let pendingReasoning: string | undefined;
+  let pendingContent: string | undefined;
+  let pendingReasoningMs: number | undefined;
+  let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const clearFlushTimer = () => {
+    if (flushTimer === null) return;
+    clearTimeout(flushTimer);
+    flushTimer = null;
+  };
+
+  const takePending = (): Partial<AiChatTurn> => {
+    const patch: Partial<AiChatTurn> = {};
+    if (pendingContent !== undefined) patch.content = pendingContent;
+    if (pendingReasoning !== undefined) patch.reasoning = pendingReasoning;
+    if (pendingReasoningMs !== undefined) patch.reasoningMs = pendingReasoningMs;
+    pendingContent = undefined;
+    pendingReasoning = undefined;
+    pendingReasoningMs = undefined;
+    return patch;
+  };
+
+  const hasPending = () =>
+    pendingContent !== undefined ||
+    pendingReasoning !== undefined ||
+    pendingReasoningMs !== undefined;
+
+  /** 冲刷尚未写入 store 的流式增量 */
+  const flushPending = () => {
+    clearFlushTimer();
+    if (!hasPending()) return;
+    update(takePending());
+  };
+
+  /** 结束 / 出错 / 取消时：把待写入增量与终态合并为一次更新 */
+  const commit = (patch: Partial<AiChatTurn>) => {
+    clearFlushTimer();
+    update({ ...takePending(), ...patch });
+  };
+
+  const scheduleFlush = () => {
+    if (flushTimer !== null) return;
+    flushTimer = setTimeout(() => {
+      flushTimer = null;
+      flushPending();
+    }, STREAM_UPDATE_INTERVAL);
+  };
+
   /** 有思考内容时，在输出第一段正文（或结束）时记录思考耗时 */
-  const markReasoningEnd = (): Partial<AiChatTurn> => {
-    if (!reasoning || reasoningMs !== undefined) return {};
-    reasoningMs = Date.now() - reply.createdAt;
-    return { reasoningMs };
+  const markReasoningEnd = () => {
+    if (!reasoning || pendingReasoningMs !== undefined) return;
+    pendingReasoningMs = Date.now() - reply.createdAt;
   };
   const session = createAiSession(runtime, {
-    onDelta: (_delta, full) => update({ content: full, ...markReasoningEnd() }),
+    onDelta: (_delta, full) => {
+      pendingContent = full;
+      markReasoningEnd();
+      scheduleFlush();
+    },
     onReasoning: (delta) => {
       reasoning += delta;
-      update({ reasoning });
+      pendingReasoning = reasoning;
+      scheduleFlush();
     },
     onDone: (full, _info, usage) => {
       release(conversationId);
-      update({ content: full, status: 'done', usage, ...markReasoningEnd() });
+      markReasoningEnd();
+      commit({ content: full, status: 'done', usage });
     },
     onError: (message) => {
       release(conversationId);
-      update({ status: 'error', error: message });
+      commit({ status: 'error', error: message });
     },
     onCanceled: () => {
       release(conversationId);
-      update({ status: 'canceled' });
+      commit({ status: 'canceled' });
     },
   });
 

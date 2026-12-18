@@ -1223,6 +1223,57 @@
   width: 100%;
 }
 
+/* 技能附带文件（来自 ZIP 技能包） */
+.settings-ai-skill-files {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--lanismd-editor-border);
+  border-radius: var(--lanismd-radius-md, 8px);
+  background-color: var(--lanismd-editor-bg);
+}
+
+.settings-ai-skill-files-title {
+  font-size: var(--lanismd-font-size-xs);
+  font-weight: 500;
+  color: var(--lanismd-editor-text);
+}
+
+.settings-ai-skill-files-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 120px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.settings-ai-skill-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--lanismd-font-size-xs);
+  color: var(--lanismd-text-muted);
+}
+
+.settings-ai-skill-file-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--lanismd-font-mono, monospace);
+  color: var(--lanismd-editor-text);
+}
+
+.settings-ai-skill-file-meta {
+  flex-shrink: 0;
+}
+
 .settings-ai-skill-tokens {
   margin-right: auto;
   font-size: var(--lanismd-font-size-xs);
