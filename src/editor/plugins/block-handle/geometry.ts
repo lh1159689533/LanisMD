@@ -11,6 +11,7 @@
  * | 版本   | 变更说明                                 | 关联                                               |
  * | v1.0.0 | 初始实现：无布局盒节点退化为后代矩形并集 | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化 |
  * | v1.1.0 | 移除基于 coordsAtPos 的首尾坐标计算     | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化 |
+ * | v1.2.0 | 非元素节点兜底返回空矩形               | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化 |
  * /@changelog
  *
  * @author hhhuilli
@@ -55,6 +56,9 @@ function unionRect(elements: Iterable<Element>): DOMRect | null {
  * 代码行、绝对定位的工具栏等也算进来，导致矩形被放大。
  */
 export function getNodeRect(el: HTMLElement): DOMRect {
+  // 极端情况下 active.el 可能不是元素（如文本节点），直接调用会抛错
+  if (!(el instanceof Element)) return new DOMRect(0, 0, 0, 0);
+
   const own = el.getBoundingClientRect();
   if (hasBox(own) || el.children.length === 0) return own;
 

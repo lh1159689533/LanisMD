@@ -18,18 +18,20 @@
  * | v1.5.1 | 修复：拖拽结束后放置指示线残留                 | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
  * | v1.6.0 | 拖拽期间正文左右留白区也作为放置区域           | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
  * | v2.0.0 | 拖拽改为自绘：卡片跟随、占位框、自动滚动与动画 | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
+ * | v2.1.0 | 过滤行内节点，块手柄只识别真正的块级节点         | REQ: 20261126-block-handle-ux TECH: 块手柄体验优化   |
  * /@changelog
  *
  * @author hhhuilli
  */
 
 import type { ActiveNode } from '@milkdown/kit/plugin/block';
-import { BlockProvider, block } from '@milkdown/kit/plugin/block';
+import { BlockProvider, block, blockConfig } from '@milkdown/kit/plugin/block';
 import type { Ctx } from '@milkdown/kit/ctx';
 import type { EditorView } from '@milkdown/kit/prose/view';
 
 import { closeActiveMenu } from '../context-menu/renderer';
 
+import { blockNodeFilter } from './block-filter';
 import { getBlockKind, getBlockKindIcon } from './block-type';
 import { handleDebug } from './debug';
 import { startBlockDrag } from './drag-session';
@@ -62,6 +64,10 @@ const REOPEN_GUARD_MS = 50;
 const MENU_OPEN_CLASS = 'lanismd-block-handle-menu-open';
 
 export function configureBlock(ctx: Ctx) {
+  // active 位置常落在行内节点上，过滤后由服务向上爬到所属块，避免
+  // 手柄识别成通用块并定位到行内元素旁边
+  ctx.set(blockConfig.key, { filterNodes: blockNodeFilter });
+
   const { wrapper: handleEl, typeIcon } = createBlockHandle();
   let currentView: EditorView | null = null;
   let blockProvider: BlockProvider | null = null;
