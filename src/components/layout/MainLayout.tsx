@@ -6,8 +6,10 @@ import { AiChatPanel } from '@/components/ai-chat/AiChatPanel';
 import { EditorCore } from '@/editor/components/EditorCore';
 import { FloatingOutline } from '@/components/editor/FloatingOutline';
 import { GitDiffPanel } from '@/components/git/GitDiffPanel';
+import { VersionHistoryPanel } from '@/components/version/VersionHistoryPanel';
 import { CommitDialog } from '@/components/git/CommitDialog';
 import { CloneDialog } from '@/components/git/CloneDialog';
+import { useVersionStore } from '@/stores/version-store';
 import { useFileStore } from '@/stores/file-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useEditorStore } from '@/stores/editor-store';
@@ -26,6 +28,8 @@ export function MainLayout() {
   );
   // 查看 Git diff 时覆盖编辑区；编辑器保持挂载以保留滚动位置与撤销历史
   const showDiff = useGitStore((s) => s.diffTarget !== null);
+  const versionOpen = useVersionStore((s) => s.open);
+  const overlayOpen = showDiff || versionOpen;
 
   return (
     <div className={cn('flex min-h-0 flex-1', sidebarPosition === 'right' && 'flex-row-reverse')}>
@@ -36,13 +40,13 @@ export function MainLayout() {
             className={cn(
               'editor-content min-h-0 flex-1 overflow-auto bg-[var(--lanismd-editor-bg)]',
               typewriterMode && 'lanismd-typewriter-active',
-              showDiff && 'hidden',
+              overlayOpen && 'hidden',
             )}
           >
             {currentFile ? <EditorCore /> : <WelcomeScreen />}
           </div>
-          {!showDiff && currentFile && showFloatingOutline && <FloatingOutline />}
-          {showDiff && <GitDiffPanel />}
+          {!overlayOpen && currentFile && showFloatingOutline && <FloatingOutline />}
+          {showDiff ? <GitDiffPanel /> : versionOpen && <VersionHistoryPanel />}
           {aiOn && aiChatOpen && <AiChatPanel />}
         </div>
         <StatusBar />

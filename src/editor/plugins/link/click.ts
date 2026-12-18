@@ -192,6 +192,8 @@ async function openMarkdownFile(
         path: currentFile.filePath,
         content: currentFile.content,
         encoding: currentFile.encoding,
+        versionSource: 'manual',
+        versionForce: true,
       });
       useFileStore.getState().markSaved();
     } catch (err) {

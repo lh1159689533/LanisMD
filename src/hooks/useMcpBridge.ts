@@ -16,7 +16,7 @@
  */
 
 import { useEffect } from 'react';
-import { fileService } from '@/services/tauri';
+import { fileService, versionService } from '@/services/tauri';
 import {
   mcpService,
   type McpDocumentsChanged,
@@ -67,8 +67,19 @@ async function reloadCurrentFile(path: string): Promise<void> {
   try {
     const result = await fileService.readFile({ path });
     const current = useFileStore.getState().currentFile;
-    if (isSamePath(current?.filePath, path) && !current?.isDirty) {
-      useFileStore.getState().reloadContent(result.content);
+    if (isSamePath(current?.filePath, path) && !current?.isDirty && current) {
+      if (result.content !== current.lastSavedContent) {
+        try {
+          await versionService.snapshotContent({
+            path,
+            content: current.lastSavedContent,
+            source: 'external',
+          });
+        } catch (err) {
+          console.warn('[useMcpBridge] 留存外部变更前版本失败:', err);
+        }
+        useFileStore.getState().reloadContent(result.content);
+      }
     }
   } catch (err) {
     console.error('[useMcpBridge] 重新加载文档失败:', err);

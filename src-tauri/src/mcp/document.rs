@@ -78,7 +78,14 @@ pub fn check_version(current: &str, expected: Option<&str>, ws: &Workspace, path
 /// 原子写入文本（临时文件 + rename），自动创建父目录，返回写入后的版本号
 pub fn write_text(path: &Path, content: &str, encoding: &str) -> Result<String, String> {
     let bytes = EncodingService::encode(content, encoding).map_err(|e| e.to_string())?;
-    FileSystemService::write_file(&path.to_string_lossy(), content, Some(encoding), true)
+    FileSystemService::write_file_with_version(
+        &path.to_string_lossy(),
+        content,
+        Some(encoding),
+        true,
+        "ai",
+        true,
+    )
         .map_err(|e| e.to_string())?;
     Ok(version_of(&bytes))
 }

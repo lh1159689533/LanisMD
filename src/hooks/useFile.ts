@@ -64,6 +64,8 @@ export function useFile() {
             path: current.filePath,
             content: current.content,
             encoding: current.encoding,
+            versionSource: 'manual',
+            versionForce: true,
           });
           useFileStore.getState().markSaved();
         } catch (err) {
@@ -82,6 +84,8 @@ export function useFile() {
               path: savePath,
               content: current.content,
               encoding: current.encoding,
+              versionSource: 'manual',
+              versionForce: true,
             });
           } catch (err) {
             console.error('Failed to save untitled file:', err);
@@ -140,6 +144,8 @@ export function useFile() {
             path: current.filePath,
             content: current.content,
             encoding: current.encoding,
+            versionSource: 'manual',
+            versionForce: true,
           });
           useFileStore.getState().markSaved();
         } catch (err) {
@@ -158,6 +164,8 @@ export function useFile() {
               path: savePath,
               content: current.content,
               encoding: current.encoding,
+              versionSource: 'manual',
+              versionForce: true,
             });
           } catch (err) {
             console.error('Failed to save untitled file:', err);

@@ -39,6 +39,14 @@ export {
   type AiStreamEvent,
   type AiConfig,
 } from './ai';
+export {
+  type VersionSource,
+  type VersionMeta,
+  type VersionRestoreResult,
+  type VersionStats,
+  type HistoryConfig,
+  DEFAULT_HISTORY_CONFIG,
+} from './version';
 export { type UpdateInfo, type UpdateStatus } from './system';
 export {
   type GitAvailability,

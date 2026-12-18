@@ -27,6 +27,8 @@ import { useShortcuts, IS_MAC } from './hooks/useShortcuts';
 import { useSystemIntegration, type SystemActions } from './hooks/useSystemIntegration';
 import { useOpenFolder } from './hooks/useOpenFolder';
 import { useFileWatcher } from './hooks/useFileWatcher';
+import { useVersionHistory } from './hooks/useVersionHistory';
+import { useVersionStore } from './stores/version-store';
 import { useBrowserFile } from './hooks/useBrowserFile';
 import { cn } from './utils/cn';
 import { isTauri } from './utils/platform';
@@ -85,6 +87,22 @@ function TauriApp() {
     }
   }, [setSidebarPanel]);
 
+  // 版本历史：同步捕获配置并在启动空闲/每日执行清理
+  useVersionHistory();
+
+  const openVersionHistory = useCallback(() => {
+    const current = useFileStore.getState().currentFile;
+    if (!current?.filePath) {
+      useUIStore.getState().addToast({
+        type: 'info',
+        message: '保存为文件后开始记录版本',
+        duration: 2500,
+      });
+      return;
+    }
+    void useVersionStore.getState().togglePanel(current.filePath, current.fileName);
+  }, []);
+
   // 键盘快捷键与原生菜单共用同一批界面动作。macOS 下加速键由原生菜单接管，
   // WebView 不再重复监听；其它平台与浏览器模式仍走 WebView 快捷键。
   const systemActions: SystemActions = {
@@ -92,6 +110,7 @@ function TauriApp() {
     onOpenFile: openFileFromDisk,
     onOpenFolder: openLocalFolder,
     onSaveFile: saveNow,
+    onVersionHistory: openVersionHistory,
     onQuickOpen: openCommandPalette,
     onOpenSettings: () => openSettings('general'),
     onToggleSearch: toggleSearch,

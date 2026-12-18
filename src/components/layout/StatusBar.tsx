@@ -8,6 +8,7 @@ import {
   RiEyeLine,
   RiPaletteLine,
   RiArrowRightSLine,
+  RiHistoryLine,
 } from 'react-icons/ri';
 import { AiIcon } from '@/components/common/AiIcon';
 import { GitStatusItems } from '@/components/git/GitStatusItems';
@@ -18,6 +19,7 @@ import { useFileStore } from '@/stores/file-store';
 import { useFileTreeStore } from '@/stores/file-tree-store';
 import { useUIStore } from '@/stores/ui-store';
 import { useAiChatStore } from '@/stores/ai-chat-store';
+import { useVersionStore } from '@/stores/version-store';
 import { themeLoader, type ThemeMetadata } from '@/services';
 import {
   BUILTIN_THEME_LIST,
@@ -233,6 +235,12 @@ export function StatusBar() {
   const currentFile = useFileStore((s) => s.currentFile);
   const toggleAiChat = useUIStore((s) => s.toggleAiChat);
   const aiChatOpen = useUIStore((s) => s.aiChatOpen);
+  const versionOpen = useVersionStore((s) => s.open);
+  const toggleVersionHistory = useCallback(() => {
+    const file = useFileStore.getState().currentFile;
+    if (!file?.filePath) return;
+    void useVersionStore.getState().togglePanel(file.filePath, file.fileName);
+  }, []);
   const immersiveReading = useUIStore((s) => s.immersiveReading);
   // 有对话正在生成时，入口高亮提示（面板关闭时也能感知）
   const chatRunning = useAiChatStore((s) => Object.keys(s.runningIds).length > 0);
@@ -418,6 +426,19 @@ export function StatusBar() {
               <RiFileTextLine size={12} />
               {currentFile.encoding.toUpperCase()}
             </span>
+            {currentFile.filePath && (
+              <button
+                onClick={toggleVersionHistory}
+                className={cn(
+                  'flex items-center gap-1 transition-colors hover:text-[var(--lanismd-accent)]',
+                  versionOpen && 'text-[var(--lanismd-accent)]',
+                )}
+                title={versionOpen ? '关闭版本历史' : '版本历史'}
+              >
+                <RiHistoryLine size={13} />
+                <span>版本</span>
+              </button>
+            )}
           </>
         )}
         {showAiChatEntry && (

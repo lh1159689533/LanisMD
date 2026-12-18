@@ -1,0 +1,417 @@
+/**
+ * 版本历史面板样式
+ *
+ * 类名前缀：.lanismd-version-
+ */
+
+.lanismd-version {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--lanismd-editor-bg);
+  color: var(--lanismd-editor-text);
+}
+
+.lanismd-version-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--lanismd-editor-border);
+}
+
+.lanismd-version-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--lanismd-font-size-sm);
+  font-weight: 500;
+}
+
+.lanismd-version-title-label {
+  flex-shrink: 0;
+}
+
+.lanismd-version-sep {
+  color: var(--lanismd-text-muted);
+}
+
+.lanismd-version-filename {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lanismd-text-secondary);
+}
+
+.lanismd-version-header-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+.lanismd-version-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 6px;
+  border-radius: var(--lanismd-radius-sm);
+  color: var(--lanismd-text-secondary);
+  transition: background-color var(--lanismd-transition-fast);
+}
+
+.lanismd-version-icon-btn:hover {
+  background-color: var(--lanismd-hover-bg);
+  color: var(--lanismd-editor-text);
+}
+
+.lanismd-version-icon-btn.is-active {
+  color: var(--lanismd-accent);
+  background-color: var(--lanismd-accent-light);
+}
+
+.lanismd-version-notice {
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--lanismd-editor-border);
+  background-color: rgba(245, 158, 11, 0.08);
+  color: #b45309;
+  font-size: var(--lanismd-font-size-xs);
+}
+
+.lanismd-version-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ===== 左侧时间线 ===== */
+.lanismd-version-sidebar {
+  width: 248px;
+  flex-shrink: 0;
+  min-height: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--lanismd-editor-border);
+  background-color: var(--lanismd-editor-bg);
+  padding: 8px 0;
+}
+
+.lanismd-version-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lanismd-version-day {
+  padding: 8px 14px 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--lanismd-text-muted);
+}
+
+.lanismd-version-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 14px;
+  text-align: left;
+  font-size: var(--lanismd-font-size-xs);
+  color: var(--lanismd-sidebar-text);
+  transition: background-color var(--lanismd-transition-fast);
+}
+
+.lanismd-version-item:hover {
+  background-color: var(--lanismd-hover-bg);
+}
+
+.lanismd-version-item.is-active {
+  background-color: var(--lanismd-sidebar-active);
+  color: var(--lanismd-editor-text);
+}
+
+.lanismd-version-item-time {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.lanismd-version-item-source {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lanismd-text-secondary);
+}
+
+.lanismd-version-item.is-active .lanismd-version-item-source {
+  color: var(--lanismd-editor-text);
+}
+
+.lanismd-version-item-pin {
+  flex-shrink: 0;
+  display: inline-flex;
+  color: var(--lanismd-accent);
+}
+
+.lanismd-version-item-size {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--lanismd-text-muted);
+}
+
+.lanismd-version-side-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 16px;
+  font-size: var(--lanismd-font-size-xs);
+  color: var(--lanismd-text-secondary);
+  text-align: center;
+  white-space: pre-wrap;
+}
+
+.lanismd-version-side-state.is-error {
+  color: #dc2626;
+}
+
+/* ===== 右侧内容 ===== */
+.lanismd-version-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.lanismd-version-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--lanismd-editor-border);
+  background-color: var(--lanismd-hover-bg);
+}
+
+.lanismd-version-meta {
+  min-width: 0;
+}
+
+.lanismd-version-meta-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--lanismd-font-size-xs);
+  color: var(--lanismd-editor-text);
+}
+
+.lanismd-version-meta-time {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.lanismd-version-meta-dot {
+  color: var(--lanismd-text-muted);
+}
+
+.lanismd-version-pinned-tag {
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background-color: var(--lanismd-accent-light);
+  color: var(--lanismd-accent);
+  font-size: 10px;
+}
+
+.lanismd-version-meta-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--lanismd-text-secondary);
+}
+
+.lanismd-version-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lanismd-version-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--lanismd-editor-border);
+  border-radius: var(--lanismd-radius-sm);
+  background-color: var(--lanismd-editor-bg);
+  font-size: var(--lanismd-font-size-xs);
+  color: var(--lanismd-editor-text);
+  transition:
+    background-color var(--lanismd-transition-fast),
+    border-color var(--lanismd-transition-fast);
+}
+
+.lanismd-version-btn:hover:not(:disabled) {
+  border-color: var(--lanismd-accent);
+  color: var(--lanismd-accent);
+}
+
+.lanismd-version-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lanismd-version-btn.is-primary:not(:disabled) {
+  border-color: transparent;
+  background-color: var(--lanismd-accent);
+  color: var(--lanismd-accent-contrast, #ffffff);
+}
+
+.lanismd-version-btn.is-primary:hover:not(:disabled) {
+  opacity: 0.88;
+  color: var(--lanismd-accent-contrast, #ffffff);
+}
+
+.lanismd-version-btn.is-active {
+  border-color: var(--lanismd-accent);
+  color: var(--lanismd-accent);
+}
+
+.lanismd-version-btn.is-danger:not(:disabled):hover {
+  border-color: #dc2626;
+  color: #dc2626;
+}
+
+.lanismd-version-diff {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.lanismd-version-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 32px;
+  font-size: var(--lanismd-font-size-sm);
+  color: var(--lanismd-text-secondary);
+  text-align: center;
+}
+
+.lanismd-version-empty.is-error {
+  color: #dc2626;
+}
+
+.lanismd-version-spin {
+  animation: lanismd-version-spin 1s linear infinite;
+}
+
+@keyframes lanismd-version-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===== CodeMirror merge 适配 ===== */
+.lanismd-version-diff-editor {
+  min-height: 100%;
+}
+
+.lanismd-version-diff-editor .cm-mergeView,
+.lanismd-version-diff-editor > .cm-editor {
+  min-height: 100%;
+}
+
+.lanismd-version-diff-editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+.lanismd-version-diff-editor .cm-mergeViewEditor + .cm-mergeViewEditor,
+.lanismd-version-diff-editor .cm-mergeViewEditors > .cm-mergeViewEditor:last-child {
+  border-left: 1px solid var(--lanismd-editor-border);
+}
+
+.lanismd-version-diff-editor .cm-merge-a .cm-changedLine,
+.lanismd-version-diff-editor .cm-deletedChunk {
+  background-color: rgba(239, 68, 68, 0.1);
+}
+
+.lanismd-version-diff-editor .cm-merge-b .cm-changedLine,
+.lanismd-version-diff-editor .cm-insertedLine {
+  background-color: rgba(16, 185, 129, 0.12);
+}
+
+.lanismd-version-diff-editor .cm-merge-a .cm-changedText,
+.lanismd-version-diff-editor .cm-deletedChunk .cm-deletedText {
+  background: rgba(239, 68, 68, 0.28);
+}
+
+.lanismd-version-diff-editor .cm-merge-b .cm-changedText,
+.lanismd-version-diff-editor .cm-insertedLine .cm-changedText {
+  background: rgba(16, 185, 129, 0.3);
+}
+
+.lanismd-version-diff-editor .cm-changeGutter {
+  width: 3px;
+  padding-left: 1px;
+}
+
+.lanismd-version-diff-editor .cm-merge-a .cm-changedLineGutter,
+.lanismd-version-diff-editor .cm-deletedLineGutter {
+  background-color: #ef4444;
+}
+
+.lanismd-version-diff-editor .cm-merge-b .cm-changedLineGutter,
+.lanismd-version-diff-editor .cm-insertedLineGutter {
+  background-color: #10b981;
+}
+
+.lanismd-version-diff-editor .cm-collapsedLines {
+  padding: 4px 12px;
+  background: var(--lanismd-hover-bg);
+  color: var(--lanismd-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ===== 设置页统计区 ===== */
+.lanismd-version-settings-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--lanismd-editor-border);
+  border-radius: var(--lanismd-radius-md);
+  background-color: var(--lanismd-hover-bg);
+  font-size: var(--lanismd-font-size-sm);
+  color: var(--lanismd-sidebar-text);
+}
+
+.lanismd-version-settings-warning {
+  color: #b45309;
+  font-size: var(--lanismd-font-size-xs);
+}
+
+.lanismd-version-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lanismd-version-settings-danger-btn {
+  border-color: rgba(220, 38, 38, 0.4) !important;
+  color: #dc2626 !important;
+}

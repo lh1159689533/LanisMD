@@ -22,6 +22,9 @@ pub enum AppError {
 
     #[error("Git error: {0}")]
     Git(String),
+
+    #[error("History error: {0}")]
+    History(String),
 }
 
 impl Serialize for AppError {
@@ -43,6 +46,7 @@ impl Serialize for AppError {
             Self::WriteFailed(msg) => ("WRITE_FAILED".to_string(), msg.clone()),
             Self::Config(msg) => ("CONFIG_ERROR".to_string(), msg.clone()),
             Self::Git(msg) => ("GIT_ERROR".to_string(), msg.clone()),
+            Self::History(msg) => ("HISTORY_ERROR".to_string(), msg.clone()),
         };
 
         ErrorInfo {

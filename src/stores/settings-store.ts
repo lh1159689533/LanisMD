@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AppConfig } from '@/types';
+import { DEFAULT_HISTORY_CONFIG } from '@/types/version';
 
 const DEFAULT_CONFIG: AppConfig = {
   theme: 'system',
@@ -58,6 +59,7 @@ const DEFAULT_CONFIG: AppConfig = {
       idleMinutes: 5,
     },
   },
+  history: { ...DEFAULT_HISTORY_CONFIG },
   ai: {
     enabled: false,
     showInTooltip: true,

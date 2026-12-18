@@ -40,7 +40,38 @@ impl FileSystemService {
         Ok((content, detected_encoding, metadata))
     }
 
-    pub fn write_file(
+    /// 写入文件并在覆盖成功后把旧内容记为历史版本。
+    /// 快照失败只记录日志，不影响主文件保存结果；写入失败不产生快照。
+    pub fn write_file_with_version(
+        path: &str,
+        content: &str,
+        encoding: Option<&str>,
+        create_parents: bool,
+        version_source: &str,
+        version_force: bool,
+    ) -> AppResult<FileMetadata> {
+        let pending = match super::version_service::prepare_capture(
+            path,
+            content,
+            version_source,
+            version_force,
+        ) {
+            Ok(pending) => pending,
+            Err(err) => {
+                eprintln!("[version_history] 预读版本快照失败: {err}");
+                None
+            }
+        };
+        let metadata = Self::write_file_inner(path, content, encoding, create_parents)?;
+        if let Some(pending) = pending {
+            if let Err(err) = super::version_service::commit_capture(pending) {
+                eprintln!("[version_history] 写入版本快照失败: {err}");
+            }
+        }
+        Ok(metadata)
+    }
+
+    fn write_file_inner(
         path: &str,
         content: &str,
         encoding: Option<&str>,

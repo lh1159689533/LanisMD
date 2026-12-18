@@ -4,7 +4,7 @@ import type { WatchEvent } from '@tauri-apps/plugin-fs';
 import { useFileTreeStore } from '@/stores/file-tree-store';
 import { useFileStore } from '@/stores/file-store';
 import { useGitStore } from '@/stores/git-store';
-import { fileService } from '@/services/tauri';
+import { fileService, versionService } from '@/services/tauri';
 import { showConfirmDialog } from '@/services/tauri/dialog-service';
 
 /** Debounce delay for refreshing the file tree (ms) */
@@ -15,6 +15,14 @@ const SELF_WRITE_COOLDOWN = 1500;
 
 /** How long to suppress tree refresh after a frontend file operation (ms) */
 const TREE_REFRESH_SUPPRESS_COOLDOWN = 2000;
+
+/** 最近一次自身写盘的时间戳（模块级，供自动保存、恢复等任意位置标记） */
+let lastSelfWriteAt = 0;
+
+/** 标记刚刚执行了自身写盘，供文件监听忽略由此产生的变更事件 */
+export function notifySelfWrite(): void {
+  lastSelfWriteAt = Date.now();
+}
 
 /**
  * Checks if a WatchEvent represents a meaningful file change
@@ -69,17 +77,11 @@ export function useFileWatcher() {
   const isReloadingRef = useRef(false);
 
   /**
-   * Timestamp of the last save we performed ourselves.
-   * Used to ignore the fs event triggered by our own write.
-   */
-  const lastSelfWriteRef = useRef(0);
-
-  /**
    * Notify the watcher that we just wrote a file, so the resulting
    * fs event can be ignored.
    */
-  const notifySelfWrite = useCallback(() => {
-    lastSelfWriteRef.current = Date.now();
+  const notify = useCallback(() => {
+    notifySelfWrite();
   }, []);
 
   useEffect(() => {
@@ -131,7 +133,7 @@ export function useFileWatcher() {
             if (!currentFileChanged) return;
 
             // Ignore events triggered by our own save
-            if (Date.now() - lastSelfWriteRef.current < SELF_WRITE_COOLDOWN) {
+            if (Date.now() - lastSelfWriteAt < SELF_WRITE_COOLDOWN) {
               return;
             }
 
@@ -176,7 +178,7 @@ export function useFileWatcher() {
   }, [rootPath]);
 
   // Expose notifySelfWrite so useAutoSave can call it
-  return { notifySelfWrite };
+  return { notifySelfWrite: notify };
 }
 
 /**
@@ -190,6 +192,20 @@ async function handleCurrentFileChanged(filePath: string, isDirty: boolean): Pro
       '当前文件已在外部被修改。是否重新加载磁盘上的最新内容？\n（选择"是"将丢弃未保存的更改）',
     );
     if (!shouldReload) return;
+  }
+
+  // 重载前留存修改前的磁盘内容，避免外部覆盖后旧内容丢失
+  const beforeReload = useFileStore.getState().currentFile;
+  if (beforeReload?.filePath === filePath) {
+    try {
+      await versionService.snapshotContent({
+        path: filePath,
+        content: beforeReload.lastSavedContent,
+        source: 'external',
+      });
+    } catch (err) {
+      console.warn('[useFileWatcher] 留存外部变更前版本失败:', err);
+    }
   }
 
   // 从磁盘重新加载文件内容

@@ -135,3 +135,4 @@ function handleError(error: unknown): AppError {
 export const fileService = new FileService();
 export const configService = new ConfigService();
 export { handleError };
+export { versionService } from './version-service';

@@ -27,6 +27,7 @@ export const MENU_ACTION = {
   OPEN_FILE: 'open-file',
   OPEN_FOLDER: 'open-folder',
   SAVE_FILE: 'save-file',
+  VERSION_HISTORY: 'version-history',
   QUICK_OPEN: 'quick-open',
   FIND: 'find',
   GLOBAL_SEARCH: 'global-search',

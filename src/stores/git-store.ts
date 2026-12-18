@@ -10,7 +10,7 @@
  */
 
 import { create } from 'zustand';
-import { fileService } from '@/services/tauri';
+import { fileService, versionService } from '@/services/tauri';
 import { gitErrorMessage, gitService, toEntry } from '@/services/tauri/git-service';
 import { useFileStore } from '@/stores/file-store';
 import { useFileTreeStore } from '@/stores/file-tree-store';
@@ -107,17 +107,31 @@ async function flushCurrentFile(): Promise<void> {
     path: current.filePath,
     content: current.content,
     encoding: current.encoding,
+    versionSource: 'manual',
+    versionForce: true,
   });
   useFileStore.getState().markSaved();
 }
 
-/** 同步后若当前文件内容在磁盘上变化，静默重新加载 */
+/** 同步后若当前文件内容在磁盘上变化，先留档旧内容再静默重新加载 */
 async function reloadCurrentFile(): Promise<void> {
   const current = useFileStore.getState().currentFile;
   if (!current?.filePath || current.isDirty) return;
   try {
-    const result = await fileService.readFile({ path: current.filePath, encoding: 'utf-8' });
-    if (result.content !== useFileStore.getState().currentFile?.content) {
+    const path = current.filePath;
+    const result = await fileService.readFile({ path, encoding: 'utf-8' });
+    const latest = useFileStore.getState().currentFile;
+    if (!latest || latest.filePath !== path) return;
+    if (result.content !== latest.lastSavedContent) {
+      try {
+        await versionService.snapshotContent({
+          path,
+          content: latest.lastSavedContent,
+          source: 'git',
+        });
+      } catch (err) {
+        console.warn('[git] 留存旧版本失败:', err);
+      }
       useFileStore.getState().reloadContent(result.content);
     }
   } catch {

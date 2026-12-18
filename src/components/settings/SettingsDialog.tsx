@@ -21,6 +21,7 @@ import {
 } from './SettingsControls';
 import { AiSettings } from './AiSettings';
 import { GitSettings } from './GitSettings';
+import { HistorySettings } from './HistorySettings';
 import { McpSettings } from './McpSettings';
 
 import '../../styles/settings.css';
@@ -450,6 +451,7 @@ const SECTIONS = [
   { id: 'attachment', label: '附件' },
   { id: 'ai', label: 'AI 助手' },
   { id: 'git', label: 'Git' },
+  { id: 'history', label: '版本历史' },
   { id: 'mcp', label: 'MCP 服务' },
   { id: 'shortcuts', label: '快捷键' },
 ];
@@ -1121,6 +1123,8 @@ export function SettingsDialog() {
             {settingsActiveSection === 'ai' && <AiSettings />}
 
             {settingsActiveSection === 'git' && <GitSettings />}
+
+            {settingsActiveSection === 'history' && <HistorySettings />}
 
             {settingsActiveSection === 'mcp' && <McpSettings />}
 

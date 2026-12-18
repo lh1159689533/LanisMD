@@ -55,6 +55,8 @@ async function handleUnsavedChanges(): Promise<boolean> {
           path: current.filePath,
           content: current.content,
           encoding: current.encoding,
+          versionSource: 'manual',
+          versionForce: true,
         });
         useFileStore.getState().markSaved();
       } catch (err) {

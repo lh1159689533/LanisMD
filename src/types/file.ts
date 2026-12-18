@@ -1,3 +1,5 @@
+import type { VersionSource } from './version';
+
 export interface FileMetadata {
   path: string;
   fileName: string;
@@ -43,6 +45,10 @@ export interface WriteFileParams {
   content: string;
   encoding?: string;
   createParents?: boolean;
+  /** 版本来源标记，默认 auto */
+  versionSource?: VersionSource;
+  /** 是否强制绕过版本快照节流 */
+  versionForce?: boolean;
 }
 
 export interface FileContent {

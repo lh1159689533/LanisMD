@@ -453,6 +453,10 @@ impl LanisMdServer {
                 std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
             }
             std::fs::rename(&from, &to).map_err(|e| format!("移动失败: {}", e))?;
+            crate::services::version_service::migrate_path(
+                &from.to_string_lossy(),
+                &to.to_string_lossy(),
+            );
             cx.notify("moved", &to, Some(&from));
             Ok(format!("已移动 {} -> {}", ws.relative(&from), ws.relative(&to)))
         })
@@ -470,6 +474,7 @@ impl LanisMdServer {
             }
             cx.ensure_not_editing(&path)?;
             document::move_to_trash(&path)?;
+            crate::services::version_service::remove_for_path(&path.to_string_lossy());
             cx.notify("trashed", &path, None);
             Ok(format!("已移到废纸篓: {}", cx.ws.relative(&path)))
         })

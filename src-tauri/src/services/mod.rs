@@ -9,3 +9,4 @@ pub mod about_panel;
 pub mod file_open_service;
 pub mod ai;
 pub mod git;
+pub mod version_service;

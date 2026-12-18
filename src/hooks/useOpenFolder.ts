@@ -30,6 +30,8 @@ export async function saveBeforeSwitchFolder(): Promise<void> {
         path: current.filePath,
         content: current.content,
         encoding: current.encoding,
+        versionSource: 'manual',
+        versionForce: true,
       });
       useFileStore.getState().markSaved();
     } catch (err) {
@@ -48,6 +50,8 @@ export async function saveBeforeSwitchFolder(): Promise<void> {
       path: savePath,
       content: current.content,
       encoding: current.encoding,
+      versionSource: 'manual',
+      versionForce: true,
     });
   } catch (err) {
     console.error('Failed to save untitled file:', err);

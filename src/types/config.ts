@@ -1,4 +1,5 @@
 import type { AiSkill, CustomPrompt } from './ai';
+import type { HistoryConfig } from './version';
 
 // 内置主题类型
 export type BuiltinTheme =
@@ -535,6 +536,8 @@ export interface AppConfig {
       idleMinutes: number;
     };
   };
+  /** 版本历史配置 */
+  history: HistoryConfig;
   /** AI 助手配置（模型、密钥等统一存放在 AI 配置文件中，不在此处） */
   ai: {
     enabled: boolean;

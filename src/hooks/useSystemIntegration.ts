@@ -28,6 +28,7 @@ export interface SystemActions {
   onOpenFile: () => void;
   onOpenFolder: () => void;
   onSaveFile: () => void;
+  onVersionHistory: () => void;
   onQuickOpen: () => void;
   onOpenSettings: () => void;
   onToggleSearch: () => void;
@@ -87,6 +88,9 @@ export function useSystemIntegration(actions: SystemActions) {
           break;
         case MENU_ACTION.SAVE_FILE:
           handlers.onSaveFile();
+          break;
+        case MENU_ACTION.VERSION_HISTORY:
+          handlers.onVersionHistory();
           break;
         case MENU_ACTION.QUICK_OPEN:
           handlers.onQuickOpen();

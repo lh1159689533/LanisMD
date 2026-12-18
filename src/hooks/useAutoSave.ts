@@ -23,7 +23,7 @@ export function useAutoSave(options?: AutoSaveOptions) {
   const autoSaveDelay = useSettingsStore((s) => s.config.editor.autoSaveDelay);
 
   /** Perform the actual save to disk */
-  const performSave = useCallback(async () => {
+  const performSave = useCallback(async (mode: 'auto' | 'manual' = 'auto') => {
     const file = useFileStore.getState().currentFile;
     if (!file || !file.isDirty) return;
 
@@ -40,6 +40,8 @@ export function useAutoSave(options?: AutoSaveOptions) {
         path: file.filePath,
         content: file.content,
         encoding: file.encoding,
+        versionSource: mode,
+        versionForce: mode === 'manual',
       });
 
       useFileStore.getState().markSaved();
@@ -59,7 +61,7 @@ export function useAutoSave(options?: AutoSaveOptions) {
     }
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
-      performSave();
+      performSave('auto');
     }, autoSaveDelay);
   }, [performSave, autoSaveDelay]);
 
@@ -96,6 +98,8 @@ export function useAutoSave(options?: AutoSaveOptions) {
           path: filePath,
           content: file.content,
           encoding: file.encoding,
+          versionSource: 'manual',
+          versionForce: true,
         });
         const fileName = filePath.split('/').pop() ?? filePath.split('\\').pop() ?? '未知';
         useFileStore.getState().markSaved(filePath, fileName);
@@ -107,8 +111,8 @@ export function useAutoSave(options?: AutoSaveOptions) {
       return;
     }
 
-    // Normal save for files with a path
-    await performSave();
+    // Normal save for files with a path (Cmd+S 视为手动保存，强制留档)
+    await performSave('manual');
   }, [performSave]);
 
   // Subscribe to content changes for auto-save debounce

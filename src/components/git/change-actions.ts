@@ -36,6 +36,8 @@ async function flushIfDirty(): Promise<void> {
     path: current.filePath,
     content: current.content,
     encoding: current.encoding,
+    versionSource: 'manual',
+    versionForce: true,
   });
   useFileStore.getState().markSaved();
 }

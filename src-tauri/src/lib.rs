@@ -12,6 +12,7 @@ use commands::ai_commands;
 use commands::git_commands;
 use commands::mcp_commands;
 use commands::system_commands;
+use commands::version_commands;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -197,6 +198,16 @@ pub fn run() {
             mcp_commands::mcp_server_info,
             system_commands::take_pending_open_files,
             system_commands::get_app_version,
+            version_commands::version_list,
+            version_commands::version_read,
+            version_commands::version_snapshot_content,
+            version_commands::version_restore,
+            version_commands::version_delete,
+            version_commands::version_set_pinned,
+            version_commands::version_clear_all,
+            version_commands::version_cleanup,
+            version_commands::version_stats,
+            version_commands::version_sync_config,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

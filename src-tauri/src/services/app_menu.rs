@@ -31,6 +31,7 @@ pub mod action {
     pub const OPEN_FILE: &str = "open-file";
     pub const OPEN_FOLDER: &str = "open-folder";
     pub const SAVE_FILE: &str = "save-file";
+    pub const VERSION_HISTORY: &str = "version-history";
     pub const QUICK_OPEN: &str = "quick-open";
     pub const FIND: &str = "find";
     pub const GLOBAL_SEARCH: &str = "global-search";
@@ -45,11 +46,12 @@ pub mod action {
 }
 
 /// 只有自定义动作需要转发给前端；预定义菜单项由系统自行处理
-const APP_ACTIONS: [&str; 13] = [
+const APP_ACTIONS: [&str; 14] = [
     action::NEW_FILE,
     action::OPEN_FILE,
     action::OPEN_FOLDER,
     action::SAVE_FILE,
+    action::VERSION_HISTORY,
     action::QUICK_OPEN,
     action::FIND,
     action::GLOBAL_SEARCH,
@@ -226,6 +228,7 @@ fn build_file_submenu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Submenu<R
     let open_folder = action_item(app, action::OPEN_FOLDER, "打开文件夹…", "CmdOrCtrl+Shift+O")?;
     let separator = PredefinedMenuItem::separator(app)?;
     let save_file = action_item(app, action::SAVE_FILE, "保存", "CmdOrCtrl+S")?;
+    let version_history = action_item(app, action::VERSION_HISTORY, "版本历史", "")?;
     let separator2 = PredefinedMenuItem::separator(app)?;
     let quick_open = action_item(app, action::QUICK_OPEN, "快速打开…", "CmdOrCtrl+P")?;
     let separator3 = PredefinedMenuItem::separator(app)?;
@@ -236,6 +239,7 @@ fn build_file_submenu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Submenu<R
         &open_folder,
         &separator,
         &save_file,
+        &version_history,
         &separator2,
         &quick_open,
         &separator3,

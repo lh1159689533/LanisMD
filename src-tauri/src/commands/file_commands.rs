@@ -26,6 +26,10 @@ pub struct WriteFileParams {
     pub content: String,
     pub encoding: Option<String>,
     pub create_parents: Option<bool>,
+    /// 版本来源标记：auto / manual / ai / external / git / beforeRestore
+    pub version_source: Option<String>,
+    /// 是否强制绕过版本快照节流
+    pub version_force: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -50,11 +54,17 @@ pub async fn read_file(params: ReadFileParams) -> AppResult<FileContent> {
 
 #[tauri::command]
 pub async fn write_file(params: WriteFileParams) -> AppResult<FileMetadata> {
-    crate::services::fs_service::FileSystemService::write_file(
+    let source = params
+        .version_source
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "auto".to_string());
+    crate::services::fs_service::FileSystemService::write_file_with_version(
         &params.path,
         &params.content,
         params.encoding.as_deref(),
         params.create_parents.unwrap_or(false),
+        &source,
+        params.version_force.unwrap_or(false),
     )
 }
 
@@ -68,7 +78,9 @@ pub async fn delete_file(params: DeleteFileParams) -> AppResult<()> {
     crate::services::fs_service::FileSystemService::delete_file(
         &params.path,
         params.trash.unwrap_or(true),
-    )
+    )?;
+    crate::services::version_service::remove_for_path(&params.path);
+    Ok(())
 }
 
 #[derive(Debug, Serialize)]
@@ -245,7 +257,12 @@ pub struct RenameEntryParams {
 /// Rename a file or directory
 #[tauri::command]
 pub async fn rename_entry(params: RenameEntryParams) -> AppResult<String> {
-    crate::services::fs_service::FileSystemService::rename_entry(&params.old_path, &params.new_name)
+    let new_path = crate::services::fs_service::FileSystemService::rename_entry(
+        &params.old_path,
+        &params.new_name,
+    )?;
+    crate::services::version_service::migrate_path(&params.old_path, &new_path);
+    Ok(new_path)
 }
 
 /// Duplicate a file with "副本" naming convention
@@ -266,16 +283,22 @@ pub struct MoveFileParams {
 /// 将文件移动到目标目录
 #[tauri::command]
 pub async fn move_file(params: MoveFileParams) -> AppResult<String> {
-    crate::services::fs_service::FileSystemService::move_file(
+    let new_path = crate::services::fs_service::FileSystemService::move_file(
         &params.source_path,
         &params.target_dir,
-    )
+    )?;
+    if new_path != params.source_path {
+        crate::services::version_service::migrate_path(&params.source_path, &new_path);
+    }
+    Ok(new_path)
 }
 
 /// Move a file or directory to the system trash
 #[tauri::command]
 pub async fn move_to_trash(path: String) -> AppResult<()> {
-    crate::services::fs_service::FileSystemService::move_to_trash(&path)
+    crate::services::fs_service::FileSystemService::move_to_trash(&path)?;
+    crate::services::version_service::remove_for_path(&path);
+    Ok(())
 }
 
 /// Copy an image to the assets directory next to the document
