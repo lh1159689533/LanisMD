@@ -76,6 +76,79 @@ function setHeading(level: number): Command {
 }
 
 /**
+ * 在标题块起始处按下 Backspace/Delete 时直接删除标题
+ *
+ * 背景：Milkdown 官方的 headingKeymap 把 Backspace/Delete 绑定为
+ * 「降级标题级别」（H2→H1→段落，需连按两次才删除），不符合直觉。
+ * 这里改为：
+ * - 标题有内容且光标在块起始处：直接转为普通段落（相当于去掉标题标记）
+ * - 标题为空：交给 ProseMirror 默认的 joinBackward 行为，合并/删除该空行
+ *
+ * 仅处理「光标位于标题块内部、且光标在块起始处（parentOffset === 0）」的场景，
+ * 其余情况返回 false 交给默认 Backspace 逻辑。
+ */
+function deleteHeadingBackward(): Command {
+  return (state, dispatch) => {
+    const { schema, selection } = state;
+    const headingType = schema.nodes.heading;
+    const paragraphType = schema.nodes.paragraph;
+    if (!headingType || !paragraphType) return false;
+
+    if (!selection.empty) return false;
+
+    const { $from } = selection;
+    const parent = $from.parent;
+
+    // 只在标题块内部生效
+    if (parent.type !== headingType) return false;
+
+    // 光标需位于标题内容起始处
+    if ($from.parentOffset !== 0) return false;
+
+    // 空标题：直接删掉该空行（合并到上一块），复用默认的 joinBackward
+    if (parent.content.size === 0) {
+      return false;
+    }
+
+    // 有内容：一步转为普通段落，而不是降级标题级别
+    if (dispatch) {
+      const tr = state.tr.setBlockType($from.before(), $from.after(), paragraphType);
+      dispatch(tr.scrollIntoView());
+    }
+    return true;
+  };
+}
+
+/**
+ * 在标题块起始处按下 Delete 时直接删除标题（同 Backspace 逻辑）
+ * 光标位于块末尾右边界，Delete 会删除下一字符；这里与 Backspace 保持一致，
+ * 仅在标题块起始处删除标题标记。
+ */
+function deleteHeadingForward(): Command {
+  return (state, dispatch) => {
+    const { schema, selection } = state;
+    const headingType = schema.nodes.heading;
+    const paragraphType = schema.nodes.paragraph;
+    if (!headingType || !paragraphType) return false;
+
+    if (!selection.empty) return false;
+
+    const { $from } = selection;
+    const parent = $from.parent;
+
+    if (parent.type !== headingType) return false;
+    if ($from.parentOffset !== 0) return false;
+    if (parent.content.size === 0) return false;
+
+    if (dispatch) {
+      const tr = state.tr.setBlockType($from.before(), $from.after(), paragraphType);
+      dispatch(tr.scrollIntoView());
+    }
+    return true;
+  };
+}
+
+/**
  * 将当前块转回段落
  */
 function setParagraph(): Command {
@@ -553,6 +626,10 @@ export const editorKeymapPlugin = $prose(() => {
 
   // 段落（取消标题）：Mod+0
   keys['Mod-0'] = setParagraph();
+
+  // 标题块起始处按 Backspace/Delete：直接删除标题（而非官方默认的降级标题级别）
+  keys['Backspace'] = deleteHeadingBackward();
+  keys['Delete'] = deleteHeadingForward();
 
   // 增加标题级别：Mod+=
   keys['Mod-='] = increaseHeadingLevel();

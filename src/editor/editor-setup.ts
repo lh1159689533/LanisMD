@@ -23,6 +23,7 @@ import {
   toggleInlineCodeCommand,
   headingIdGenerator,
   headingSchema,
+  headingKeymap,
 } from '@milkdown/kit/preset/commonmark';
 import {
   remarkGFMPlugin,
@@ -106,6 +107,7 @@ import {
   tableBlockToolbarPlugin,
 } from './plugins/table-block';
 import { remarkGfmAlertPlugin, gfmAlertSchema } from './plugins/gfm-alert';
+import { blockquoteSplitPlugin } from './plugins/blockquote-split';
 import { mermaidBlockPlugin } from './plugins/mermaid-block';
 import {
   remarkMathInline,
@@ -172,6 +174,8 @@ const strikethroughDoubleTildeInputRule = $inputRule((ctx) => {
 // 组合 commonmark 插件：
 // - 排除 inlineCode mark 相关的 schema / input rule / keymap / command，
 //   由自定义 inline-code 插件（inline_code node，反引号作为真实字符）接管 `` ` `` 语法
+// - 排除 headingKeymap：官方把 Backspace/Delete 绑定为「降级标题级别」（H2→H1→段落），
+//   导致按两次删除键才能删掉标题；改为在 editor-keymap 中自定义「直接删除标题」行为
 const commonmark = [
   commonmarkSchema.filter(
     (p) => p !== inlineCodeAttr && p !== inlineCodeSchema.ctx && p !== inlineCodeSchema.mark,
@@ -179,7 +183,13 @@ const commonmark = [
   commonmarkInputRules,
   commonmarkMarkInputRules.filter((p) => p !== inlineCodeInputRule),
   commonmarkCommands.filter((p) => p !== toggleInlineCodeCommand),
-  commonmarkKeymap.filter((p) => p !== inlineCodeKeymap.ctx && p !== inlineCodeKeymap.shortcuts),
+  commonmarkKeymap.filter(
+    (p) =>
+      p !== inlineCodeKeymap.ctx &&
+      p !== inlineCodeKeymap.shortcuts &&
+      p !== headingKeymap.ctx &&
+      p !== headingKeymap.shortcuts,
+  ),
   commonmarkPlugins,
 ].flat();
 
@@ -297,6 +307,8 @@ export function createEditor(root: HTMLElement, defaultValue: string) {
       .use(subscriptInputRulePlugin)
       .use(gfmAlertSchema)
       .use(remarkGfmAlertPlugin)
+      // 引用块分行：必须在 remarkGfmAlertPlugin 之后，以读取其写入的 alertType
+      .use(blockquoteSplitPlugin)
       .use(listItemBlockComponent)
       .use(imageBlockComponent)
       .use(imageInlineComponent)
