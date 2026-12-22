@@ -96,6 +96,8 @@
 .outline-panel {
   font-size: var(--lanismd-font-size-sm);
   color: var(--lanismd-sidebar-text);
+  /* 文件树内容区无内边距，这里补充，使大纲与树/列表视图视觉对齐 */
+  padding: var(--lanismd-spacing-sm) var(--lanismd-spacing-md);
 }
 
 .outline-panel-title {

@@ -7,7 +7,8 @@ import {
   RiArrowDownSLine,
   RiFolderAddLine,
   RiFileAddLine,
-  RiListUnordered,
+  RiListOrdered,
+  RiListCheck2,
   RiNodeTree,
   RiDeleteBinLine,
   RiFileCopyLine,
@@ -29,6 +30,7 @@ import { ContextMenu } from '@/components/common/ContextMenu';
 import type { ContextMenuGroup } from '@/components/common/ContextMenu';
 import { OpenFolderMenu } from '@/components/git/OpenFolderMenu';
 import { useOpenFolder } from '@/hooks/useOpenFolder';
+import { OutlinePanel } from './OutlinePanel';
 import type { FileTreeNode } from '@/types';
 
 import '../../styles/layout/file-tree.css';
@@ -1408,7 +1410,14 @@ export function FileTree() {
             className={cn('file-tree-header-btn', viewMode === 'list' && 'active')}
             title="列表视图"
           >
-            <RiListUnordered size={13} />
+            <RiListCheck2 size={13} />
+          </button>
+          <button
+            onClick={() => setViewMode('outline')}
+            className={cn('file-tree-header-btn', viewMode === 'outline' && 'active')}
+            title="大纲视图"
+          >
+            <RiListOrdered size={13} />
           </button>
 
           <span className="file-tree-header-separator" />
@@ -1424,11 +1433,13 @@ export function FileTree() {
       {/* Content area */}
       <div
         className={cn('file-tree-content', dragOverPath === '__root__' && 'drag-over-root')}
-        onContextMenu={handleBlankContextMenu}
-        onDragOver={handleBlankDragOver}
-        onDrop={handleBlankDrop}
+        onContextMenu={viewMode === 'outline' ? undefined : handleBlankContextMenu}
+        onDragOver={viewMode === 'outline' ? undefined : handleBlankDragOver}
+        onDrop={viewMode === 'outline' ? undefined : handleBlankDrop}
       >
-        {tree.length === 0 ? (
+        {viewMode === 'outline' ? (
+          <OutlinePanel />
+        ) : tree.length === 0 ? (
           <div className="file-tree-no-files">
             <span className="file-tree-no-files-text">未找到 Markdown 文件</span>
           </div>

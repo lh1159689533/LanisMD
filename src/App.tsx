@@ -64,13 +64,19 @@ function TauriApp() {
   const { notifySelfWrite } = useFileWatcher();
   const { saveNow } = useAutoSave({ onAfterSave: notifySelfWrite });
 
-  // 切换大纲面板：如果当前已在大纲面板则关闭侧边栏，否则打开大纲面板
+  // 切换大纲视图：大纲现为文件树的第三种视图模式。
+  // 已在文件树大纲视图且侧边栏展开时折叠侧边栏，否则切到文件树 + 大纲视图。
   const toggleOutline = useCallback(() => {
     const state = useUIStore.getState();
-    if (state.sidebarOpen && state.sidebarPanel === 'outline') {
+    const treeState = useFileTreeStore.getState();
+    const isOutlineActive =
+      state.sidebarOpen && state.sidebarPanel === 'files' && treeState.viewMode === 'outline';
+
+    if (isOutlineActive) {
       state.toggleSidebar();
     } else {
-      setSidebarPanel('outline');
+      setSidebarPanel('files');
+      useFileTreeStore.getState().setViewMode('outline');
     }
   }, [setSidebarPanel]);
 

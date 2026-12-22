@@ -19,8 +19,8 @@ interface FileTreeState {
   /** 最后一次用户发起的文件操作（创建/重命名/删除/复制）的时间戳
    *  用于文件监视器跳过冗余的树刷新 */
   lastUserOpTimestamp: number;
-  /** 文件树视图模式：tree 树视图 / list 列表视图（置于全局 store 以便切换侧边栏后保持） */
-  viewMode: 'tree' | 'list';
+  /** 文件树视图模式：tree 树视图 / list 列表视图 / outline 大纲视图（置于全局 store 以便切换侧边栏后保持） */
+  viewMode: 'tree' | 'list' | 'outline';
 
   /** 打开文件夹并加载树 */
   openFolder: (path: string) => Promise<void>;
@@ -39,7 +39,7 @@ interface FileTreeState {
   /** 标记用户刚执行了文件操作，以便监视器可以跳过树刷新 */
   notifyUserOp: () => void;
   /** 设置文件树视图模式 */
-  setViewMode: (mode: 'tree' | 'list') => void;
+  setViewMode: (mode: 'tree' | 'list' | 'outline') => void;
 }
 
 export const useFileTreeStore = create<FileTreeState>()((set, get) => ({

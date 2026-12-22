@@ -688,6 +688,42 @@ export function SettingsDialog() {
                 <div className="settings-item-hint">
                   <p>开启后，点击文档中的 http/https 链接会先弹出确认框，避免意外跳转。</p>
                 </div>
+
+                {/* A3 - 侧边栏位置 */}
+                <div className="settings-section-title">窗口</div>
+                <div className="settings-item">
+                  <label className="settings-item-label">侧边栏位置</label>
+                  <SettingsSegmentedControl
+                    value={config.sidebar.position}
+                    options={[
+                      { value: 'left', label: '左侧' },
+                      { value: 'right', label: '右侧' },
+                    ]}
+                    onChange={(v) => setNestedConfig('sidebar.position', v)}
+                  />
+                </div>
+
+                {/* 悬浮大纲开关 */}
+                <div className="settings-item">
+                  <label className="settings-item-label">悬浮大纲</label>
+                  <button
+                    onClick={() =>
+                      setNestedConfig(
+                        'editor.showFloatingOutline',
+                        !(config.editor.showFloatingOutline !== false),
+                      )
+                    }
+                    className={cn(
+                      'settings-toggle',
+                      config.editor.showFloatingOutline !== false && 'checked',
+                    )}
+                  >
+                    <span className="settings-toggle-thumb" />
+                  </button>
+                </div>
+                <div className="settings-item-hint">
+                  <p>内容右侧的章节指示条与悬浮大纲卡片；关闭后编辑器不再显示。</p>
+                </div>
               </div>
             )}
 
@@ -812,41 +848,6 @@ export function SettingsDialog() {
                   </p>
                 </div>
 
-                {/* A3 - 侧边栏位置 */}
-                <div className="settings-section-title">窗口</div>
-                <div className="settings-item">
-                  <label className="settings-item-label">侧边栏位置</label>
-                  <SettingsSegmentedControl
-                    value={config.sidebar.position}
-                    options={[
-                      { value: 'left', label: '左侧' },
-                      { value: 'right', label: '右侧' },
-                    ]}
-                    onChange={(v) => setNestedConfig('sidebar.position', v)}
-                  />
-                </div>
-
-                {/* 悬浮大纲开关 */}
-                <div className="settings-item">
-                  <label className="settings-item-label">悬浮大纲</label>
-                  <button
-                    onClick={() =>
-                      setNestedConfig(
-                        'editor.showFloatingOutline',
-                        !(config.editor.showFloatingOutline !== false),
-                      )
-                    }
-                    className={cn(
-                      'settings-toggle',
-                      config.editor.showFloatingOutline !== false && 'checked',
-                    )}
-                  >
-                    <span className="settings-toggle-thumb" />
-                  </button>
-                </div>
-                <div className="settings-item-hint">
-                  <p>内容右侧的章节指示条与悬浮大纲卡片；关闭后编辑器不再显示。</p>
-                </div>
               </div>
             )}
 

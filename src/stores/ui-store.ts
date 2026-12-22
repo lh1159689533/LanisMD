@@ -50,7 +50,7 @@ function writeImmersivePersisted(value: boolean): void {
 }
 
 /** 侧边栏面板：changes / history 仅在 Git 仓库下可用 */
-export type SidebarPanel = 'outline' | 'files' | 'search' | 'changes' | 'history';
+export type SidebarPanel = 'files' | 'search' | 'changes' | 'history';
 
 interface UIState {
   sidebarOpen: boolean;
