@@ -134,3 +134,23 @@ pub struct SelectWorkspaceArgs {
     /// 用户明确选择的文件夹绝对路径（可以是最近打开的文件夹，也可以是用户指定的新目录，不存在会自动创建）；传空字符串恢复跟随 LanisMD 当前打开的文件夹
     pub path: String,
 }
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ListCommentsArgs {
+    /// 目标 Markdown 文档路径（相对工作区或绝对路径），批注存在同目录的「文档名.comments.json」附属文件中
+    pub path: String,
+    /// 是否包含已归档批注，默认 false（只返回待处理批注）
+    #[serde(default)]
+    pub include_archived: Option<bool>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ResolveCommentArgs {
+    /// 目标 Markdown 文档路径（相对工作区或绝对路径）
+    pub path: String,
+    /// 批注 id（来自 list_comments 返回）
+    pub comment_id: String,
+    /// 归档（true，默认）还是取消归档（false）
+    #[serde(default)]
+    pub archived: Option<bool>,
+}

@@ -22,6 +22,7 @@ use serde_json::json;
 use walkdir::WalkDir;
 
 use super::args::*;
+use super::comments;
 use super::document::{self, check_version, read_text, write_text};
 use super::markdown;
 use super::resolver::{self, ToolContext, WorkspaceResolver};
@@ -40,6 +41,7 @@ const WRITE_TOOLS: &[&str] = &[
     "append_document",
     "move_document",
     "trash_document",
+    "resolve_comment",
 ];
 
 /// list_documents 最多返回的条目数
@@ -263,6 +265,61 @@ impl LanisMdServer {
                 "version": file.version,
                 "totalLines": file.content.lines().count(),
                 "headings": markdown::outline(&file.content),
+            }))
+        })
+        .await
+    }
+
+    /// 列出文档的批注，供 AI 判断要修改哪些内容。批注来自同目录的「文档名.comments.json」。
+    /// quote 是批注时的原文快照，AI 应把它当作"哪段内容被批注"的提示，以 read_document 读到的当前正文为准去定位替换；from/to 是编辑器坐标，正文变化后会失效，不要依赖
+    #[tool(annotations(read_only_hint = true))]
+    async fn list_comments(
+        &self,
+        Parameters(args): Parameters<ListCommentsArgs>,
+        rc: RequestContext<RoleServer>,
+    ) -> ToolResult {
+        let hint = args.path.clone();
+        self.run(&rc, Some(&hint), move |cx| {
+            let path = cx.resolve_readable(&args.path)?;
+            let all = comments::read_comments(&path)?;
+            let include_archived = args.include_archived.unwrap_or(false);
+            let list: Vec<&comments::Comment> = if include_archived {
+                all.iter().collect()
+            } else {
+                all.iter().filter(|c| !c.archived).collect()
+            };
+            let active = all.iter().filter(|c| !c.archived).count();
+            to_json(&json!({
+                "path": cx.ws.relative(&path),
+                "total": all.len(),
+                "active": active,
+                "comments": list,
+            }))
+        })
+        .await
+    }
+
+    /// 归档（或取消归档）一条批注，表示已按该批注的意见处理完成，避免下次重复处理。默认归档
+    #[tool(annotations(destructive_hint = true))]
+    async fn resolve_comment(
+        &self,
+        Parameters(args): Parameters<ResolveCommentArgs>,
+        rc: RequestContext<RoleServer>,
+    ) -> ToolResult {
+        let hint = args.path.clone();
+        self.run(&rc, Some(&hint), move |cx| {
+            let path = cx.resolve_readable(&args.path)?;
+            let archived = args.archived.unwrap_or(true);
+            comments::set_archived(&path, &args.comment_id, archived)?;
+            to_json(&json!({
+                "message": format!(
+                    "已{}批注 {}",
+                    if archived { "归档" } else { "取消归档" },
+                    args.comment_id
+                ),
+                "path": cx.ws.relative(&path),
+                "commentId": args.comment_id,
+                "archived": archived,
             }))
         })
         .await
@@ -608,8 +665,10 @@ impl ServerHandler for LanisMdServer {
              都没有时会询问用户（列出最近打开的文件夹）；可用 get_workspace 查看当前工作区。\
              相对路径基于工作区根目录；用户指定了具体目录或文件位置时，必须原样传入绝对路径\
              （如 /Users/me/docs/需求.md，可在工作区之外），禁止改写成相对路径。隐藏目录（如 .git）不可访问。\n\
-             修改流程：read_document 取得 version -> edit_document / write_document 带上 expected_version；\
-             版本冲突或用户正在编辑时会拒绝写入，此时重新读取后再改。修改完成后可调用 open_document 让用户查看。",
+            修改流程：read_document 取得 version -> edit_document / write_document 带上 expected_version；\
+            版本冲突或用户正在编辑时会拒绝写入，此时重新读取后再改。修改完成后可调用 open_document 让用户查看。\n\
+            批注流程：list_comments 读取文档批注（quote 为原文快照，据此定位正文并按意见修改），\
+            处理完调用 resolve_comment 归档，避免重复处理。",
             mode
         );
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())

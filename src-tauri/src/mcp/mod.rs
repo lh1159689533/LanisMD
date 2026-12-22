@@ -9,6 +9,7 @@
 // @author hhhuilli
 
 mod args;
+mod comments;
 mod document;
 mod markdown;
 mod resolver;
