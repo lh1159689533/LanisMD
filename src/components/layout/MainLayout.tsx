@@ -3,6 +3,7 @@ import { Sidebar } from './Sidebar';
 import { StatusBar } from './StatusBar';
 import { WelcomeScreen } from './WelcomeScreen';
 import { AiChatPanel } from '@/components/ai-chat/AiChatPanel';
+import { CommentPanel } from '@/components/comment/CommentPanel';
 import { EditorCore } from '@/editor/components/EditorCore';
 import { FloatingOutline } from '@/components/editor/FloatingOutline';
 import { GitDiffPanel } from '@/components/git/GitDiffPanel';
@@ -15,11 +16,14 @@ import { useSettingsStore } from '@/stores/settings-store';
 import { useEditorStore } from '@/stores/editor-store';
 import { useUIStore } from '@/stores/ui-store';
 import { useGitStore } from '@/stores/git-store';
+import { useCommentStore } from '@/stores/comment-store';
 
 export function MainLayout() {
   const currentFile = useFileStore((s) => s.currentFile);
   const sidebarPosition = useSettingsStore((s) => s.config.sidebar.position);
   const typewriterMode = useEditorStore((s) => s.typewriterMode);
+  const editorMode = useEditorStore((s) => s.mode);
+  const commentPanelOpen = useCommentStore((s) => s.panelOpen);
   const aiChatOpen = useUIStore((s) => s.aiChatOpen);
   const aiOn = useSettingsStore((s) => s.config.ai?.enabled !== false);
   // 悬浮大纲开关：默认开启，关闭时不渲染悬浮大纲
@@ -36,17 +40,22 @@ export function MainLayout() {
       <Sidebar />
       <div className="editor-container relative flex min-w-0 flex-1 flex-col">
         <div className="relative flex min-h-0 flex-1">
-          <div
-            className={cn(
-              'editor-content min-h-0 flex-1 overflow-auto bg-[var(--lanismd-editor-bg)]',
-              typewriterMode && 'lanismd-typewriter-active',
-              overlayOpen && 'hidden',
-            )}
-          >
-            {currentFile ? <EditorCore /> : <WelcomeScreen />}
+          <div className="relative flex min-h-0 min-w-0 flex-1">
+            <div
+              className={cn(
+                'editor-content min-h-0 flex-1 overflow-auto bg-[var(--lanismd-editor-bg)]',
+                typewriterMode && 'lanismd-typewriter-active',
+                overlayOpen && 'hidden',
+              )}
+            >
+              {currentFile ? <EditorCore /> : <WelcomeScreen />}
+            </div>
+            {!overlayOpen && currentFile && showFloatingOutline && <FloatingOutline />}
+            {showDiff ? <GitDiffPanel /> : versionOpen && <VersionHistoryPanel />}
           </div>
-          {!overlayOpen && currentFile && showFloatingOutline && <FloatingOutline />}
-          {showDiff ? <GitDiffPanel /> : versionOpen && <VersionHistoryPanel />}
+          {!overlayOpen && currentFile && editorMode === 'wysiwyg' && commentPanelOpen && (
+            <CommentPanel />
+          )}
           {aiOn && aiChatOpen && <AiChatPanel />}
         </div>
         <StatusBar />

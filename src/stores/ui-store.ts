@@ -63,6 +63,8 @@ interface UIState {
   aiChatOpen: boolean;
   /** AI 对话面板宽度 */
   aiChatWidth: number;
+  /** 批注面板宽度 */
+  commentPanelWidth: number;
   /** AI 对话输入框高度（px）；0 表示随内容自适应 */
   aiChatInputHeight: number;
   /** 「最近打开文件夹」浮层是否展开（由 Sidebar 入口触发，浮层在 FileTree 内渲染） */
@@ -116,6 +118,7 @@ interface UIState {
   openAiChat: () => void;
   closeAiChat: () => void;
   setAiChatWidth: (width: number) => void;
+  setCommentPanelWidth: (width: number) => void;
   /** 设置输入框高度并持久化；传 0 恢复自适应 */
   setAiChatInputHeight: (height: number) => void;
   toggleRecentFolders: () => void;
@@ -157,6 +160,7 @@ export const useUIStore = create<UIState>()((set) => ({
   settingsActiveSection: 'general',
   aiChatOpen: false,
   aiChatWidth: 400,
+  commentPanelWidth: 320,
   aiChatInputHeight: readInputHeight(),
   recentFoldersOpen: false,
   recentFoldersTriggerEls: new Set<HTMLElement>(),
@@ -182,6 +186,7 @@ export const useUIStore = create<UIState>()((set) => ({
   openAiChat: () => set({ aiChatOpen: true }),
   closeAiChat: () => set({ aiChatOpen: false }),
   setAiChatWidth: (width) => set({ aiChatWidth: width }),
+  setCommentPanelWidth: (width) => set({ commentPanelWidth: width }),
   setAiChatInputHeight: (height) => {
     writeInputHeight(height);
     set({ aiChatInputHeight: height });

@@ -150,6 +150,7 @@ import { fileBlockSchema, fileBlockView, fileBlockRemarkPlugin } from './plugins
 import { boardBlockSchema, remarkBoardPlugin, boardBlockView } from './plugins/board-block';
 import { placeholderPlugin } from './plugins/placeholder';
 import { searchHighlightPlugin } from './plugins/search-highlight';
+import { commentPlugin } from './plugins/comment';
 import { outlineSyncPlugin } from './plugins/outline-sync';
 import { editorKeymapPlugin } from './plugins/editor-keymap';
 import { focusModePlugin } from './plugins/focus-mode';
@@ -355,6 +356,7 @@ export function createEditor(root: HTMLElement, defaultValue: string) {
       .use(boardBlockView)
       .use(placeholderPlugin)
       .use(searchHighlightPlugin)
+      .use(commentPlugin)
       .use(outlineSyncPlugin)
       .use(editorKeymapPlugin)
       .use(focusModePlugin)

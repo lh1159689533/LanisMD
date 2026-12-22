@@ -41,12 +41,14 @@ function flattenOutline(items: OutlineItem[]): OutlineItem[] {
 function CollapsedIndicator({
   items,
   activeHeadingId,
+  onMouseEnter,
 }: {
   items: OutlineItem[];
   activeHeadingId: string | null;
+  onMouseEnter: () => void;
 }) {
   return (
-    <div className="lanismd-fo-indicator" aria-hidden="true">
+    <div className="lanismd-fo-indicator" aria-hidden="true" onMouseEnter={onMouseEnter}>
       {items.map((item) => (
         <span
           key={item.id}
@@ -140,7 +142,7 @@ export function FloatingOutline() {
     }
   }, []);
 
-  /** 鼠标进入：展开，取消可能挂起的隐藏 */
+  /** 鼠标进入指示条或展开面板：展开，取消可能挂起的隐藏 */
   const handleEnter = useCallback(() => {
     clearHideTimer();
     setExpanded(true);
@@ -166,11 +168,10 @@ export function FloatingOutline() {
   return (
     <div
       className={cn('lanismd-floating-outline', expanded && 'expanded')}
-      onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
     >
       {expanded ? (
-        <div className="lanismd-fo-panel">
+        <div className="lanismd-fo-panel" onMouseEnter={handleEnter}>
           <div className="lanismd-fo-panel-header">大纲</div>
           <div className="lanismd-fo-panel-body">
             <OutlineTree
@@ -181,7 +182,11 @@ export function FloatingOutline() {
           </div>
         </div>
       ) : (
-        <CollapsedIndicator items={flatItems} activeHeadingId={activeHeadingId} />
+        <CollapsedIndicator
+          items={flatItems}
+          activeHeadingId={activeHeadingId}
+          onMouseEnter={handleEnter}
+        />
       )}
     </div>
   );

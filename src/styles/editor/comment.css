@@ -1,0 +1,115 @@
+/* 批注目标与正文右侧标记 */
+
+.lanismd-comment-target {
+  text-decoration: underline;
+  text-decoration-color: var(--lanismd-comment-color, var(--lanismd-accent));
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition:
+    background-color var(--lanismd-transition-fast),
+    text-decoration-color var(--lanismd-transition-fast);
+}
+
+.lanismd-comment-target:hover,
+.lanismd-comment-target.is-hovered,
+.lanismd-comment-block:has(.lanismd-comment-count:hover) .lanismd-comment-target {
+  background-color: var(--lanismd-comment-hover-bg, var(--lanismd-selected-bg));
+}
+
+.lanismd-comment-target.is-active {
+  background-color: var(--lanismd-comment-active-bg, var(--lanismd-accent-light));
+  box-shadow: 0 0 0 1px
+    var(--lanismd-comment-active-border, color-mix(in srgb, var(--lanismd-accent) 32%, transparent));
+}
+
+.lanismd-comment-target.is-draft {
+  background-color: var(--lanismd-comment-draft-bg, var(--lanismd-accent-light));
+  box-shadow: 0 0 0 1px
+    var(--lanismd-comment-draft-border, color-mix(in srgb, var(--lanismd-accent) 24%, transparent));
+}
+
+.lanismd-comment-block {
+  position: relative;
+}
+
+.lanismd-comment-margin {
+  position: absolute;
+  left: calc(100% + 5px);
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: max-content;
+  font-family: var(--lanismd-font-ui);
+  line-height: 1;
+  user-select: none;
+}
+
+/* 脱离表格滚动容器的裁剪，位置由批注插件按目标行实时计算 */
+.lanismd-comment-margin.is-table-floating {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  visibility: hidden;
+}
+
+.lanismd-comment-margin button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 21px;
+  min-width: 21px;
+  padding: 0 4px;
+  border: 1px solid var(--lanismd-editor-border);
+  border-radius: 5px;
+  background: var(--lanismd-editor-bg);
+  color: var(--lanismd-text-muted);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  transition:
+    color var(--lanismd-transition-fast),
+    border-color var(--lanismd-transition-fast),
+    background-color var(--lanismd-transition-fast);
+}
+
+.lanismd-comment-margin button:hover {
+  color: var(--lanismd-accent);
+  border-color: var(--lanismd-accent);
+  background: var(--lanismd-hover-bg);
+}
+
+.lanismd-comment-margin button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.lanismd-comment-margin .lanismd-comment-count {
+  padding: 0 5px;
+  color: var(--lanismd-comment-color, var(--lanismd-accent));
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.lanismd-comment-margin .lanismd-comment-count:hover,
+.lanismd-comment-margin .lanismd-comment-count.is-hovered,
+.lanismd-comment-margin .lanismd-comment-count.is-active {
+  border-color: var(--lanismd-accent);
+  background: var(--lanismd-accent);
+  color: var(--lanismd-accent-contrast);
+}
+
+.lanismd-comment-margin .lanismd-comment-add {
+  flex-shrink: 0;
+  padding: 0;
+}
+
+@media print {
+  .lanismd-comment-margin {
+    display: none;
+  }
+}

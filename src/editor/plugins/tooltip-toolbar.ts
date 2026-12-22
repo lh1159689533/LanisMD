@@ -3,7 +3,7 @@
  *
  * Notion 风格的浮动格式化工具栏：
  * - 选中文字后在选区上方浮出
- * - 支持：加粗、斜体、下划线、删除线、高亮、行内代码、链接、图片、清除格式
+ * - 支持：加粗、斜体、下划线、删除线、高亮、行内代码、链接、批注、图片、清除格式
  * - 已激活的格式按钮高亮显示
  * - 跟随主题切换（深色/浅色）
  */
@@ -33,6 +33,7 @@ import {
   insertBlockAtCursor,
 } from './image-block';
 import { runAiCommand } from './ai-edit';
+import { beginCommentFromView } from './comment';
 import { toggleInlineCode, isInlineCodeActive } from './inline-code';
 
 // ---------------------------------------------------------------------------
@@ -67,6 +68,8 @@ const icons = {
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 19 5.5-8L4 3"/><path d="m14 19-5.5-8L14 3"/><path d="M20 21h-4c0-1.5.44-2 1.5-2.5S20 17.33 20 16c0-.47-.17-.93-.48-1.29a2.11 2.11 0 0 0-2.62-.44c-.42.24-.74.62-.9 1.07"/></svg>',
   code: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
   link: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+  comment:
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M12 7v6M9 10h6"/></svg>',
   image:
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
   clearFormat:
@@ -524,6 +527,22 @@ class TooltipToolbarView {
       title: withShortcut('链接', 'link'),
       markName: 'link',
       action: (view) => this.handleLinkAction(view),
+    },
+    {
+      id: 'separator-comment',
+      icon: '',
+      title: '',
+      markName: null,
+    },
+    {
+      id: 'comment',
+      icon: icons.comment,
+      title: '添加批注',
+      markName: null,
+      action: (view) => {
+        this.provider?.hide();
+        beginCommentFromView(view);
+      },
     },
     {
       id: 'image',

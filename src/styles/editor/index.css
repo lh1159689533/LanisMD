@@ -65,6 +65,7 @@
 @import './loading.css';
 @import './source-editor.css';
 @import './search-highlight.css';
+@import './comment.css';
 @import './search-replace.css';
 @import './inline-code.css';
 

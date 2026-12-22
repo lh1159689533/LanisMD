@@ -10,3 +10,4 @@ export { useAiChatStore } from './ai-chat-store';
 export { useSessionStore } from './session-store';
 export { useGitStore } from './git-store';
 export { useSystemStore } from './system-store';
+export { useCommentStore } from './comment-store';
