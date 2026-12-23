@@ -106,6 +106,7 @@
 .lanismd-comment-margin .lanismd-comment-add {
   flex-shrink: 0;
   padding: 0;
+  border: none;
 }
 
 @media print {

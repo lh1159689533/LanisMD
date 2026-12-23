@@ -4,6 +4,7 @@
  * | v1.0.0 | 初始实现：批注卡片、新建、切换与归档 | REQ: 20261221-批注功能 TECH: 用户交互稿 §1-6 |
  * | v1.1.0 | 卡片 hover 联动正文目标与数量徽标 | REQ: 20261221-批注功能优化 TECH: 用户交互稿 §3 |
  * | v1.2.0 | 导航边界禁用并展示批注目标文本 | REQ: 20261221-批注功能优化 TECH: 批注面板交互 |
+ * | v1.3.0 | 点击面板外部清除激活批注焦点 | REQ: 20261221-批注功能 TECH: 批注面板交互 |
  * /@changelog
  *
  * @author hhhuilli
@@ -53,6 +54,7 @@ export function CommentPanel() {
   const cancelDraft = useCommentStore((state) => state.cancelDraft);
   const saveDraft = useCommentStore((state) => state.saveDraft);
   const openComment = useCommentStore((state) => state.openComment);
+  const clearActive = useCommentStore((state) => state.clearActive);
   const closePanel = useCommentStore((state) => state.closePanel);
   const archiveComment = useCommentStore((state) => state.archiveComment);
   const navigateComment = useCommentStore((state) => state.navigateComment);
@@ -94,6 +96,17 @@ export function CommentPanel() {
     previousFileKeyRef.current = fileKey;
     closePanel();
   }, [fileKey, closePanel]);
+
+  // 点击批注面板之外的区域时清除当前激活的批注（焦点），保留面板本身
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!panelRef.current) return;
+      if (event.target instanceof Node && panelRef.current.contains(event.target)) return;
+      clearActive();
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [clearActive]);
 
   // 点击卡片或切换上下条时，同步定位正文与当前卡片
   useEffect(() => {

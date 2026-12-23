@@ -104,7 +104,7 @@
 
 .lanismd-comment-card.is-draft {
   cursor: default;
-  border-color: var(--lanismd-accent);
+  /* border-color: var(--lanismd-accent); */
 }
 
 .lanismd-comment-card-header {
@@ -147,7 +147,7 @@
   border: 1px solid var(--lanismd-editor-border);
   border-radius: 6px;
   outline: none;
-  background: var(--lanismd-input-bg);
+  background: transparent;
   color: var(--lanismd-editor-text);
   font-family: inherit;
   font-size: 12px;

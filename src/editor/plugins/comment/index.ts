@@ -137,7 +137,8 @@ export function beginCommentFromView(view: EditorView): boolean {
 }
 
 function createAddIcon(): string {
-  return '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  // 与浮动工具栏（tooltip）批注入口图标保持一致：对话气泡 + 加号
+  return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M12 7v6M9 10h6"/></svg>';
 }
 
 function preventEditorMouseDown(event: MouseEvent): void {

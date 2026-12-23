@@ -5,6 +5,7 @@
  * | v1.1.0 | 增加批注 hover 状态以联动正文和数量徽标 | REQ: 20261221-批注功能优化 TECH: 用户交互稿 §3 |
  * | v1.2.0 | 批注切换在首尾边界停止且不循环 | REQ: 20261221-批注功能优化 TECH: 批注面板交互 |
  * | v1.3.0 | 批注落盘到文档附属文件并兼容迁移旧数据 | REQ: 20261221-批注功能 TECH: 工作区批注持久化 |
+ * | v1.4.0 | 新增 clearActive 以支持点击面板外部清除批注焦点 | REQ: 20261221-批注功能 TECH: 批注面板交互 |
  * /@changelog
  *
  * @author hhhuilli
@@ -53,6 +54,7 @@ interface CommentState {
   saveDraft: (content: string) => void;
   openComment: (id: string) => void;
   openCommentGroup: (ids: string[]) => void;
+  clearActive: () => void;
   closePanel: () => void;
   archiveComment: (id: string) => void;
   navigateComment: (direction: -1 | 1) => void;
@@ -373,6 +375,12 @@ export const useCommentStore = create<CommentState>()((set, get) => ({
       state.comments.some((comment) => comment.id === id && !comment.archived),
     );
     if (first) set({ panelOpen: true, activeId: first, hoveredId: null, draft: null });
+  },
+
+  clearActive: () => {
+    const state = get();
+    if (state.activeId === null && state.hoveredId === null) return;
+    set({ activeId: null, hoveredId: null });
   },
 
   closePanel: () => {
