@@ -7,3 +7,4 @@ pub mod git_commands;
 pub mod mcp_commands;
 pub mod system_commands;
 pub mod version_commands;
+pub mod plugin_commands;

@@ -1,0 +1,198 @@
+/**
+ * ThemeMarketPreview 主内容区主题预览样式 - CSS 变量驱动
+ * 类名前缀：.theme-market-preview / .tm-preview-
+ *
+ * @changelog
+ * | 版本   | 变更说明                                   | 关联                                |
+ * | v1.0.0 | 初始实现：主题市场主内容区预览               | REQ: 主题插件市场 TECH: React 组件 |
+ * | v1.1.0 | 移除原生列表间距补丁，改用真实 NodeView 结构 | REQ: 主题预览 DOM 修正             |
+ * /@changelog
+ *
+ * @author hhhuilli
+ */
+
+/* ===== 预览容器 ===== */
+.theme-market-preview {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lanismd-spacing-md);
+  height: 100%;
+  padding: var(--lanismd-spacing-xl);
+  overflow-y: auto;
+  background-color: var(--lanismd-editor-bg);
+}
+
+/* 顶部标题区 */
+.tm-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lanismd-spacing-md);
+  flex-shrink: 0;
+}
+
+.tm-preview-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--lanismd-spacing-sm);
+  min-width: 0;
+}
+
+.tm-preview-name {
+  font-size: var(--lanismd-font-size-xl, 18px);
+  font-weight: 600;
+  color: var(--lanismd-heading-color);
+}
+
+.tm-preview-version {
+  font-size: 12px;
+  color: var(--lanismd-text-muted);
+  flex-shrink: 0;
+}
+
+/* ===== 放大预览图 ===== */
+.tm-preview-canvas {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--lanismd-radius-lg);
+  border: 1px solid var(--lanismd-sidebar-border);
+  overflow: hidden;
+}
+
+.tm-preview-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  flex-shrink: 0;
+  background-color: var(--lanismd-sidebar-bg);
+  border-color: var(--lanismd-editor-border);
+  border-bottom-width: 1px;
+}
+
+.tm-preview-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.tm-preview-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 模拟侧栏 */
+.tm-preview-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 140px;
+  padding: 20px 14px;
+  flex-shrink: 0;
+  background-color: var(--lanismd-sidebar-bg);
+}
+
+.tm-preview-sidebar-active {
+  border-radius: var(--lanismd-radius-sm);
+  background-color: var(--lanismd-sidebar-active);
+  color: var(--lanismd-sidebar-active-text);
+}
+
+.tm-preview-sidebar-line,
+.tm-preview-sidebar-active {
+  text-align: left;
+  font-size: var(--lanismd-font-size-sm);
+  display: flex;
+  align-items: center;
+  padding: 2px 4px;
+  gap: 6px;
+}
+
+/* 内容区 */
+.tm-preview-content {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+/*
+ * 复用编辑器排版（.milkdown-editor-root .ProseMirror）但抹掉编辑器专用偏移：
+ * base.css 里 .milkdown-editor-root 带了 80px 左内边距（给 block-handle 留位）、
+ * 48px 右内边距（给表格/画板工具栏留位）与负 margin；.ProseMirror 带
+ * min-height: calc(100vh - 60px) 与 padding-top: 40px。预览画布里都不需要，
+ * 这里统一归零，只保留纯排版（标题/列表/引用/代码块/表格等的变量驱动样式）。
+ */
+.tm-preview-prose.milkdown-editor-root {
+  flex: 1;
+  min-height: 0;
+  padding: 24px 28px;
+  margin: 0;
+  overflow-x: hidden;
+}
+
+.tm-preview-prose .ProseMirror {
+  min-height: 0;
+  padding: 0;
+}
+
+/* ===== 描述 ===== */
+.tm-preview-desc {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--lanismd-sidebar-text);
+  margin: 0;
+  flex-shrink: 0;
+}
+
+/* ===== 元信息 ===== */
+.tm-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lanismd-spacing-xs);
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.tm-preview-meta-row {
+  display: flex;
+  gap: var(--lanismd-spacing-sm);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tm-preview-meta-row dt {
+  flex-shrink: 0;
+  width: 36px;
+  color: var(--lanismd-text-muted);
+}
+
+.tm-preview-meta-row dd {
+  margin: 0;
+  color: var(--lanismd-sidebar-text);
+  word-break: break-all;
+}
+
+.tm-preview-meta-link {
+  color: var(--lanismd-accent);
+}
+
+/* ===== 操作区（置于顶部名称行内） ===== */
+.tm-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--lanismd-spacing-sm);
+  flex-shrink: 0;
+}
+
+.tm-preview-enabled {
+  font-size: 12px;
+  color: var(--lanismd-accent);
+}

@@ -74,18 +74,18 @@
   --lanismd-blockquote-text: oklch(45% 0.02 195);
 
   /* 分级引用 */
-  --lanismd-blockquote-l1-border-color: oklch(62% 0.1 250);
-  --lanismd-blockquote-l1-bg: oklch(96% 0.02 250);
-  --lanismd-blockquote-l1-text-color: oklch(40% 0.08 250);
-  --lanismd-blockquote-l2-border-color: oklch(62% 0.1 195);
-  --lanismd-blockquote-l2-bg: oklch(96% 0.02 195);
-  --lanismd-blockquote-l2-text-color: oklch(40% 0.08 195);
-  --lanismd-blockquote-l3-border-color: oklch(75% 0.1 75);
-  --lanismd-blockquote-l3-bg: oklch(96% 0.02 75);
-  --lanismd-blockquote-l3-text-color: oklch(45% 0.08 75);
-  --lanismd-blockquote-l4-border-color: oklch(60% 0.12 25);
-  --lanismd-blockquote-l4-bg: oklch(96% 0.02 25);
-  --lanismd-blockquote-l4-text-color: oklch(45% 0.1 25);
+  --lanismd-blockquote-l1-border-color: oklch(62% 0.12 195);
+  --lanismd-blockquote-l1-bg: oklch(96% 0.02 195);
+  --lanismd-blockquote-l1-text-color: oklch(40% 0.08 195);
+  --lanismd-blockquote-l2-border-color: oklch(58% 0.11 195);
+  --lanismd-blockquote-l2-bg: oklch(95% 0.025 195);
+  --lanismd-blockquote-l2-text-color: oklch(42% 0.07 195);
+  --lanismd-blockquote-l3-border-color: oklch(54% 0.1 195);
+  --lanismd-blockquote-l3-bg: oklch(96% 0.02 195);
+  --lanismd-blockquote-l3-text-color: oklch(44% 0.06 195);
+  --lanismd-blockquote-l4-border-color: oklch(50% 0.08 195);
+  --lanismd-blockquote-l4-bg: oklch(96% 0.015 195);
+  --lanismd-blockquote-l4-text-color: oklch(46% 0.05 195);
 
   /* === 列表 === */
   --lanismd-ul-marker-color: oklch(58% 0.1 195);

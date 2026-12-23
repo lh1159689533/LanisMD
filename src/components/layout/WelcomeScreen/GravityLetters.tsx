@@ -331,6 +331,17 @@ export function GravityLetters({
     let nextDropDelay = rand(AUTO_DROP_INTERVAL_MIN, AUTO_DROP_INTERVAL_MAX);
 
     /**
+     * 同步 canvas 显隐：占位元素（位于 .editor-content 内）被父级隐藏时
+     * （如打开主题市场、Git diff、版本历史等覆盖编辑区的面板），隐藏 Portal
+     * 到 .lanis-app 根容器上的 canvas，避免粒子仍铺满窗口遮挡/透出在覆盖面板背后。
+     */
+    const syncCanvasVisibility = (): void => {
+      const phRect = placeholder.getBoundingClientRect();
+      const hidden = phRect.width < 1 || phRect.height < 1;
+      canvas.style.display = hidden ? 'none' : '';
+    };
+
+    /**
      * 同步窗口尺寸、占位视口坐标与粒子原位坐标（挂载与尺寸变化时调用）。
      */
     const syncLayout = (): void => {
@@ -378,6 +389,7 @@ export function GravityLetters({
     };
 
     syncLayout();
+    syncCanvasVisibility();
 
     /**
      * 将鼠标视口坐标转换为画布逻辑坐标（按显示尺寸与逻辑尺寸的比例换算）。
@@ -588,6 +600,7 @@ export function GravityLetters({
     // 监听欢迎页容器尺寸变化，同步画布与粒子原位
     const resizeObserver = new ResizeObserver(() => {
       needsLayoutSync = true;
+      syncCanvasVisibility();
     });
     if (container) {
       resizeObserver.observe(container);

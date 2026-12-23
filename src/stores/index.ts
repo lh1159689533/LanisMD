@@ -11,3 +11,4 @@ export { useSessionStore } from './session-store';
 export { useGitStore } from './git-store';
 export { useSystemStore } from './system-store';
 export { useCommentStore } from './comment-store';
+export { usePluginStore } from './plugin-store';

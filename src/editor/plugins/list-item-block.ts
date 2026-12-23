@@ -5,6 +5,7 @@
  * | 版本   | 变更说明                                             | 关联                                    |
  * | v1.0.0 | 初始实现：用原生 DOM 替换 Milkdown Vue 版列表项 NodeView | REQ: 大文件打开性能优化                |
  * | v1.1.0 | 补齐有序列表项标记同步，修复输入 "1. " 渲染成无序圆点   | REQ: 有序列表输入规则 TECH: appendTransaction |
+ * | v1.2.0 | 抽出列表标记生成逻辑，供主题预览复用                     | REQ: 主题预览 DOM 对齐 TECH: 列表 NodeView    |
  * /@changelog
  *
  * @author hhhuilli
@@ -39,6 +40,28 @@ import type { NodeViewConstructor } from '@milkdown/kit/prose/view';
 import { listItemSchema, orderedListSchema } from '@milkdown/kit/preset/commonmark';
 import { listItemBlockConfig } from '@milkdown/kit/component/list-item-block';
 import { $prose, $view } from '@milkdown/kit/utils';
+
+const bulletIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>`;
+const checkBoxCheckedIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8.29 13.29a.996.996 0 0 1-1.41 0L5.71 12.7a.996.996 0 1 1 1.41-1.41L10 14.17l6.88-6.88a.996.996 0 1 1 1.41 1.41l-7.58 7.59z"/></svg>`;
+const checkBoxUncheckedIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M18 19H6c-.55 0-1-.45-1-1V6c0-.55.45-1 1-1h12c.55 0 1 .45 1 1v12c0 .55-.45 1-1 1zM19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>`;
+
+/**
+ * 生成列表项标记，供正常编辑器与静态主题预览共用，避免两条渲染路径的标记不一致。
+ */
+export function renderListItemLabel({
+  label,
+  listType,
+  checked,
+}: {
+  label: string;
+  listType: string;
+  checked?: boolean | null;
+}): string {
+  if (checked == null) {
+    return listType === 'bullet' ? bulletIcon : label;
+  }
+  return checked ? checkBoxCheckedIcon : checkBoxUncheckedIcon;
+}
 
 /** 图标 HTML 清洗结果缓存：图标种类极少，避免每个列表项重复调用 DOMPurify */
 const sanitizedIconCache = new Map<string, string>();

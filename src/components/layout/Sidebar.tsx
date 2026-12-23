@@ -5,6 +5,7 @@ import {
   RiSettings3Line,
   RiHistoryLine,
   RiPulseLine,
+  RiStore2Line,
 } from 'react-icons/ri';
 import { VscSourceControl } from 'react-icons/vsc';
 import { useUIStore } from '@/stores/ui-store';
@@ -18,6 +19,7 @@ import { SearchPanel } from './SearchPanel';
 import { RecentFoldersPanel } from './RecentFolders';
 import { ChangesPanel } from '@/components/git/ChangesPanel';
 import { HistoryPanel } from '@/components/git/HistoryPanel';
+import { PluginMarketPanel } from '@/components/plugins/PluginMarketPanel';
 import { useGitStore } from '@/stores/git-store';
 import { useFileTreeStore } from '@/stores/file-tree-store';
 import { useRecentFoldersStore } from '@/stores/recent-folders-store';
@@ -167,7 +169,7 @@ export function Sidebar() {
    * - 点击其它图标：切换到对应面板并确保侧边栏展开
    */
   const handleIconClick = useCallback(
-    (panel: 'files' | 'search' | 'changes' | 'history') => {
+    (panel: 'files' | 'search' | 'changes' | 'history' | 'plugins') => {
       const state = useUIStore.getState();
       if (state.sidebarOpen && state.sidebarPanel === panel) {
         toggleSidebar();
@@ -195,6 +197,14 @@ export function Sidebar() {
           title={withShortcut('搜索', 'toggleGlobalSearch')}
         >
           <RiSearchLine size={16} />
+        </button>
+        {/* 插件市场 */}
+        <button
+          onClick={() => handleIconClick('plugins')}
+          className={cn('sidebar-icon-btn', sidebarPanel === 'plugins' && 'active')}
+          title="插件市场"
+        >
+          <RiStore2Line size={16} />
         </button>
         {isGitRepo && (
           <>
@@ -249,7 +259,7 @@ export function Sidebar() {
           ref={innerPanelRef}
           className={cn(
             'sidebar-content-inner',
-            ['files', 'changes', 'history'].includes(sidebarPanel) && 'files-panel',
+            ['files', 'changes', 'history', 'plugins'].includes(sidebarPanel) && 'files-panel',
           )}
           style={{ width: `${sidebarWidth}px` }}
         >
@@ -257,6 +267,7 @@ export function Sidebar() {
           {sidebarPanel === 'search' && <SearchPanel />}
           {sidebarPanel === 'changes' && isGitRepo && <ChangesPanel />}
           {sidebarPanel === 'history' && isGitRepo && <HistoryPanel />}
+          {sidebarPanel === 'plugins' && <PluginMarketPanel />}
         </div>
 
         {/* 最近打开的文件夹浮层 — 提升到 Sidebar 层级，不依赖当前面板 */}

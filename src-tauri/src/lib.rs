@@ -13,6 +13,7 @@ use commands::git_commands;
 use commands::mcp_commands;
 use commands::system_commands;
 use commands::version_commands;
+use commands::plugin_commands;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -208,6 +209,10 @@ pub fn run() {
             version_commands::version_cleanup,
             version_commands::version_stats,
             version_commands::version_sync_config,
+            plugin_commands::fetch_plugin_index,
+            plugin_commands::install_plugin,
+            plugin_commands::uninstall_plugin,
+            plugin_commands::list_installed_plugins,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

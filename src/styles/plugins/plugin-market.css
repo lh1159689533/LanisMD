@@ -1,0 +1,213 @@
+/**
+ * PluginMarketPanel 插件市场面板样式 - CSS 变量驱动
+ * 类名前缀：.plugin- / .plugin-market- / .plugin-list- / .plugin-detail-
+ */
+
+/* ===== 面板容器 ===== */
+.plugin-market {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--lanismd-spacing-lg);
+  gap: var(--lanismd-spacing-md);
+  overflow: hidden;
+}
+
+.plugin-market-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.plugin-market-title {
+  font-size: var(--lanismd-font-size-lg, 15px);
+  font-weight: 600;
+  color: var(--lanismd-heading-color);
+}
+
+.plugin-market-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--lanismd-spacing-xs);
+  border-radius: var(--lanismd-radius-md);
+  color: var(--lanismd-sidebar-text);
+  transition: background-color var(--lanismd-transition-medium);
+}
+
+.plugin-market-refresh:hover {
+  background-color: var(--lanismd-sidebar-hover);
+}
+
+.plugin-market-refresh:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.plugin-market-refresh .spinning {
+  animation: plugin-spin 1s linear infinite;
+}
+
+@keyframes plugin-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.plugin-market-hint {
+  font-size: 12px;
+  color: var(--lanismd-text-muted);
+  flex-shrink: 0;
+}
+
+.plugin-market-error {
+  padding: var(--lanismd-spacing-md);
+  border-radius: var(--lanismd-radius-md);
+  font-size: 12px;
+  color: var(--lanismd-danger, #dc2626);
+  background-color: var(--lanismd-danger-light, rgba(220, 38, 38, 0.08));
+  flex-shrink: 0;
+}
+
+.plugin-market-loading,
+.plugin-market-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lanismd-spacing-md);
+  padding: var(--lanismd-spacing-xl);
+  color: var(--lanismd-text-muted);
+  font-size: 13px;
+  flex: 1;
+}
+
+/* ===== 单一列表（占满侧边栏） ===== */
+.plugin-market-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lanismd-spacing-xs);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--lanismd-spacing-xs);
+}
+
+.plugin-list-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--lanismd-spacing-sm) var(--lanismd-spacing-md);
+  border: 1px solid transparent;
+  border-radius: var(--lanismd-radius-md);
+  text-align: left;
+  transition: all var(--lanismd-transition-medium);
+  cursor: pointer;
+}
+
+.plugin-list-item:hover {
+  background-color: var(--lanismd-sidebar-hover);
+}
+
+.plugin-list-item.selected {
+  background-color: var(--lanismd-sidebar-active);
+  border-color: var(--lanismd-accent);
+}
+
+.plugin-list-item-name {
+  display: flex;
+  align-items: center;
+  gap: var(--lanismd-spacing-xs);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lanismd-heading-color);
+  min-width: 0;
+}
+
+.plugin-list-item-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-list-item.selected .plugin-list-item-name {
+  color: var(--lanismd-accent);
+}
+
+/* 列表项角标：已启用 / 已安装 */
+.plugin-list-item-badge {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.plugin-list-item-badge.is-enabled {
+  color: #ffffff;
+  background-color: var(--lanismd-accent);
+}
+
+.plugin-list-item-badge.is-installed {
+  color: var(--lanismd-text-muted);
+  background-color: var(--lanismd-sidebar-hover);
+}
+
+.plugin-list-item-desc {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--lanismd-text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ===== 操作区（供 ThemeMarketPreview 复用） ===== */
+.plugin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: var(--lanismd-radius-md);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all var(--lanismd-transition-medium);
+}
+
+.plugin-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.plugin-btn-install {
+  color: #ffffff;
+  background-color: var(--lanismd-accent);
+}
+
+.plugin-btn-install:hover:not(:disabled) {
+  background-color: var(--lanismd-accent-hover);
+}
+
+.plugin-btn-enable {
+  color: var(--lanismd-accent);
+  border: 1px solid var(--lanismd-accent);
+}
+
+.plugin-btn-enable:hover {
+  background-color: var(--lanismd-accent-light, rgba(37, 99, 235, 0.1));
+}
+
+.plugin-btn-danger {
+  color: var(--lanismd-danger, #dc2626);
+  border: 1px solid var(--lanismd-danger, #dc2626);
+}
+
+.plugin-btn-danger:hover {
+  background-color: var(--lanismd-danger-light, rgba(220, 38, 38, 0.08));
+}

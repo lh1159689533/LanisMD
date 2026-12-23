@@ -49,6 +49,12 @@ export {
 } from './version';
 export { type UpdateInfo, type UpdateStatus } from './system';
 export {
+  type ThemePreview,
+  type PluginManifest,
+  type PluginIndex,
+  type InstalledTheme,
+} from './plugin';
+export {
   type GitAvailability,
   type RepoInfo,
   type ChangeStatus,
