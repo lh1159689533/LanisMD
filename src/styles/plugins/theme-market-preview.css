@@ -96,6 +96,8 @@
   padding: 20px 14px;
   flex-shrink: 0;
   background-color: var(--lanismd-sidebar-bg);
+  /* 侧栏普通项文字继承此色，否则会回退到应用全局默认文字色，深色主题下对比度不足 */
+  color: var(--lanismd-sidebar-text);
 }
 
 .tm-preview-sidebar-active {
