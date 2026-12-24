@@ -37,9 +37,6 @@ regex = "1"
 sha2 = "0.10"
 hex = "0.4"
 
-# 主题插件市场：下载 zipball 整包后解压
-zip = "9"
-
 # AI 云端能力（HTTP + SSE 流式）
 reqwest = { version = "0.12", features = ["json", "stream", "rustls-tls"], default-features = false }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }

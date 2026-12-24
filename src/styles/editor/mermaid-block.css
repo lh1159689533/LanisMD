@@ -8,7 +8,7 @@
   position: relative;
   /* 与代码块容器共用同一间距变量，保证相邻块的视觉节奏一致 */
   margin: var(--lanismd-codeblock-margin, 1.2em 0);
-  /* 边框跟主题走（bloom / sepia 等主题只覆盖 editor-border） */
+  /* 边框跟主题走（sepia 等主题只覆盖 editor-border） */
   border: 1px solid var(--lanismd-editor-border, var(--lanismd-border-color));
   border-radius: var(--lanismd-radius-lg);
   /* 容器底色与画布同色，图表由 Mermaid 自己着色，避免出现白色卡片 */

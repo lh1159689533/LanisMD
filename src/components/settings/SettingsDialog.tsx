@@ -1,13 +1,14 @@
-import { useState, useEffect, useMemo } from 'react';
-import { RiCloseLine, RiFolderOpenLine, RiPaletteLine, RiCheckLine } from 'react-icons/ri';
+import { useEffect, useMemo } from 'react';
+import { RiCloseLine, RiFolderOpenLine, RiCheckLine } from 'react-icons/ri';
 import { useUIStore } from '@/stores/ui-store';
 import { useSettingsStore } from '@/stores/settings-store';
-import { themeLoader, type ThemeMetadata } from '@/services';
+import { usePluginStore } from '@/stores/plugin-store';
+import { themeLoader } from '@/services';
+import { partitionInstalledThemes } from '@/utils/installed-theme';
 import { cn } from '@/utils/cn';
 import {
   BUILTIN_THEME_LIST,
   CODE_BLOCK_HIGHLIGHT_THEME_LIST,
-  isCustomTheme,
   type CodeBlockHighlightTheme,
   type CodeBlockHighlightThemeInfo,
   type ThemeInfo,
@@ -549,19 +550,18 @@ function MaxWidthControl({
 export function SettingsDialog() {
   const { closeSettings, settingsActiveSection } = useUIStore();
   const { config, setConfig, setNestedConfig } = useSettingsStore();
+  // 已安装插件主题（作为浅色/深色分组的来源，安装/卸载后由 plugin-store 自动刷新）
+  const installed = usePluginStore((s) => s.installed);
+  const loadInstalled = usePluginStore((s) => s.loadInstalled);
+  const { light: installedLight, dark: installedDark } = partitionInstalledThemes(installed);
 
-  // 用户自定义主题列表
-  const [userThemes, setUserThemes] = useState<ThemeMetadata[]>([]);
-
-  // 加载用户主题列表
+  // 打开设置时确保已安装主题列表是最新的（防止直接进入外观页时列表为空）
   useEffect(() => {
-    themeLoader.listUserThemes().then(setUserThemes);
-  }, []);
+    void loadInstalled();
+  }, [loadInstalled]);
 
   // 判断当前是否选中某个主题
   const isThemeSelected = (themeId: ThemeMode) => config.theme === themeId;
-  const isCustomThemeSelected = (themeId: string) =>
-    isCustomTheme(config.theme) && config.theme === `custom:${themeId}`;
 
   return (
     <div className="settings-dialog-overlay">
@@ -729,31 +729,35 @@ export function SettingsDialog() {
 
             {settingsActiveSection === 'appearance' && (
               <div className="settings-section">
-                {/* 内置主题：按浅色/深色分组，卡片预览 */}
+                {/* 主题：按浅色/深色分组，内置主题与已安装插件主题统一卡片展示 */}
                 <label className="settings-item-label">浅色主题</label>
                 <div className="settings-theme-card-grid">
-                  {BUILTIN_THEME_LIST.filter((t) => t.id !== 'system' && !t.isDark).map((theme) => (
-                    <ThemeCard
-                      key={theme.id}
-                      theme={theme}
-                      selected={isThemeSelected(theme.id)}
-                      onClick={() => setConfig('theme', theme.id)}
-                    />
-                  ))}
+                  {[...BUILTIN_THEME_LIST.filter((t) => t.id !== 'system' && !t.isDark), ...installedLight].map(
+                    (theme) => (
+                      <ThemeCard
+                        key={theme.id}
+                        theme={theme}
+                        selected={isThemeSelected(theme.id)}
+                        onClick={() => setConfig('theme', theme.id)}
+                      />
+                    ),
+                  )}
                 </div>
 
                 <label className="settings-item-label" style={{ marginTop: '16px' }}>
                   深色主题
                 </label>
                 <div className="settings-theme-card-grid">
-                  {BUILTIN_THEME_LIST.filter((t) => t.id !== 'system' && t.isDark).map((theme) => (
-                    <ThemeCard
-                      key={theme.id}
-                      theme={theme}
-                      selected={isThemeSelected(theme.id)}
-                      onClick={() => setConfig('theme', theme.id)}
-                    />
-                  ))}
+                  {[...BUILTIN_THEME_LIST.filter((t) => t.id !== 'system' && t.isDark), ...installedDark].map(
+                    (theme) => (
+                      <ThemeCard
+                        key={theme.id}
+                        theme={theme}
+                        selected={isThemeSelected(theme.id)}
+                        onClick={() => setConfig('theme', theme.id)}
+                      />
+                    ),
+                  )}
                 </div>
 
                 <label className="settings-item-label" style={{ marginTop: '16px' }}>
@@ -770,33 +774,6 @@ export function SettingsDialog() {
                   ))}
                 </div>
 
-                {/* 用户自定义主题 */}
-                {userThemes.length > 0 && (
-                  <>
-                    <label className="settings-item-label" style={{ marginTop: '16px' }}>
-                      自定义主题
-                    </label>
-                    <div className="settings-theme-list">
-                      {userThemes.map((theme) => (
-                        <button
-                          key={theme.id}
-                          onClick={() => setConfig('theme', `custom:${theme.id}`)}
-                          title={`用户主题: ${theme.name}`}
-                          className={cn(
-                            'settings-theme-item',
-                            isCustomThemeSelected(theme.id) && 'selected',
-                          )}
-                        >
-                          <span className="settings-theme-icon">
-                            <RiPaletteLine size={13} />
-                          </span>
-                          <span>{theme.name}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-
                 {/* 自定义 CSS 区域 */}
                 <div className="settings-section-title">自定义样式</div>
                 <div className="settings-item-description">
@@ -812,12 +789,7 @@ export function SettingsDialog() {
                 <div className="settings-item">
                   <label className="settings-item-label">主题目录</label>
                   <button
-                    onClick={async () => {
-                      await themeLoader.openUserThemesDir();
-                      // 刷新主题列表
-                      const themes = await themeLoader.listUserThemes();
-                      setUserThemes(themes);
-                    }}
+                    onClick={() => themeLoader.openUserThemesDir()}
                     className="settings-button"
                   >
                     <RiFolderOpenLine size={14} />

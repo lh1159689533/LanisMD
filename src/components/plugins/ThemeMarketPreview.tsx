@@ -15,6 +15,7 @@
  * | v1.2.0 | 对齐 Milkdown 挂载层与列表 NodeView DOM 结构     | REQ: 主题预览 DOM 修正 TECH: 列表 NodeView        |
  * | v1.2.1 | 补齐编辑器类名、列表 data-spread 与配置属性       | REQ: 主题预览 DOM 修正 TECH: DOM 属性对齐         |
  * | v1.3.0 | 改用独立只读 Milkdown 实例渲染预览，移除 marked 手写包装 | REQ: 主题预览独立 Milkdown 实例 TECH: 只读预览编辑器 |
+ * | v1.4.0 | 移除三色近似预览：未安装主题不再猜色，内容区改为占位提示 | REQ: 删除近似预览方案 TECH: 仅已安装主题加载真实 CSS |
  * /@changelog
  *
  * @author hhhuilli
@@ -28,15 +29,15 @@ import { usePluginStore } from '@/stores/plugin-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { createReadonlyPreviewEditor } from '@/editor/preview-setup';
 import { themeLoader } from '@/services';
-import type { PluginManifest, ThemePreview } from '@/types/plugin';
+import type { PluginManifest } from '@/types/plugin';
 
 // 编辑器排版样式作用在 .milkdown-editor-root .ProseMirror 下，这里显式引入，
 // 保证即使当前无打开文件（EditorCore 未挂载）主题预览也能继承完整的主题排版
 import '@/styles/editor/index.css';
 import '../../styles/plugins/theme-market-preview.css';
 
-/** 默认预览色（index.json 未提供 preview 字段时兜底） */
-const DEFAULT_PREVIEW: ThemePreview = {
+/** 未安装主题时的窗口条/侧栏占位色（仅用于 UI 氛围，不参与内容渲染） */
+const PLACEHOLDER_PREVIEW = {
   background: '#f5f5f5',
   foreground: '#333333',
   accent: '#2563eb',
@@ -75,76 +76,39 @@ const PREVIEW_MARKDOWN = `# 这是标题 H1
 以上是主题预览示例。`;
 
 /**
- * 根据 manifest.preview 三色生成一份「近似完整」的主题变量 CSS，
- * 用于未安装主题的近似预览（已安装主题直接用其真实 CSS）。
- *
- * 除基础 UI 变量外，还补齐了编辑器排版级变量（标题颜色、分级引用、行内代码、
- * 列表标记、表格、任务复选框等），让未安装主题的预览在标题/引用/列表/表格等
- * 节点上尽量贴合「正常使用」时真实主题的排版，而非只有一片三色占位。
- *
- * 选择器挂 `.tm-preview-scope`，只作用于预览容器，不污染全局主题。
- */
-function buildApproxThemeCss(id: string, preview: ThemePreview): string {
-  const { background, foreground, accent } = preview;
-  return `.tm-preview-scope.theme-${id} {
-  /* === 基础 UI === */
-
-  /* === 标题 H1-H6 === */
-
-  /* === 文本 === */
-
-  /* === 行内代码 === */
-
-  /* === 引用块（含分级） === */
-
-  /* === 列表 === */
-
-  /* === 表格 === */
-
-  /* === 代码块 === */
-}`;
-}
-
-/**
  * 预览画布局部主题作用域：
- * 已安装主题用其真实 CSS，未安装主题用 preview 三色近似生成。
+ * 仅已安装主题加载其真实 CSS（未安装主题不渲染内容，无近似色）。
  * CSS 注入到 <head>（data-theme-preview 标记），并给预览容器加 theme-<id> 类，
  * 使变量在预览容器内局部生效，不会覆盖当前编辑器主题。
+ *
+ * 关键：主题 CSS 内含 `[class*="theme-bloom"]`、`.theme-<id>` 等顶层选择器，
+ * 若原样全局注入会命中主应用根元素（真实启用主题时根元素也会挂 theme-* 类），
+ * 导致预览一个「未启用」的主题就污染整个应用主题。这里将主题 CSS 的顶层选择器
+ * 统一改写为 `.tm-preview-scope` 作用域内，确保只作用于预览容器，绝不外泄。
  */
 function usePreviewThemeScope(manifest: PluginManifest, isInstalled: boolean): string {
   const [scopeClass, setScopeClass] = useState('');
-  const preview = manifest.preview ?? DEFAULT_PREVIEW;
 
   useEffect(() => {
     let styleElement: HTMLStyleElement | null = null;
     let cancelled = false;
 
     const apply = async () => {
-      // 1. 已安装：加载真实主题 CSS，注入局部 <style>
-      if (isInstalled) {
-        try {
-          const theme = await themeLoader.loadUserTheme(manifest.id);
-          if (theme && !cancelled) {
-            styleElement = document.createElement('style');
-            styleElement.setAttribute('data-theme-preview', manifest.id);
-            styleElement.textContent = theme.cssContent;
-            document.head.appendChild(styleElement);
-            setScopeClass(`tm-preview-scope theme-${manifest.id}`);
-            return;
-          }
-        } catch (err) {
-          console.error('[ThemeMarketPreview] 加载主题 CSS 失败:', err);
-        }
-      }
+      // 未安装：无真实 CSS 可加载，不注入任何样式，返回空作用域
+      if (!isInstalled) return;
 
-      // 2. 未安装（或加载失败）：用 preview 三色近似生成
-      // if (!cancelled) {
-      //   styleElement = document.createElement('style');
-      //   styleElement.setAttribute('data-theme-preview', manifest.id);
-      //   styleElement.textContent = buildApproxThemeCss(manifest.id, preview);
-      //   document.head.appendChild(styleElement);
-      //   setScopeClass(`tm-preview-scope theme-${manifest.id}`);
-      // }
+      try {
+        const theme = await themeLoader.loadUserTheme(manifest.id);
+        if (theme && !cancelled) {
+          styleElement = document.createElement('style');
+          styleElement.setAttribute('data-theme-preview', manifest.id);
+          styleElement.textContent = scopeThemeCss(theme.cssContent);
+          document.head.appendChild(styleElement);
+          setScopeClass(`tm-preview-scope theme-${manifest.id}`);
+        }
+      } catch (err) {
+        console.error('[ThemeMarketPreview] 加载主题 CSS 失败:', err);
+      }
     };
 
     void apply();
@@ -154,9 +118,45 @@ function usePreviewThemeScope(manifest: PluginManifest, isInstalled: boolean): s
       styleElement?.remove();
       setScopeClass('');
     };
-  }, [manifest.id, isInstalled, preview]);
+  }, [manifest.id, isInstalled]);
 
   return scopeClass;
+}
+
+/**
+ * 将主题 CSS 的顶层选择器限定到 `.tm-preview-scope` 作用域内，避免全局污染。
+ *
+ * 主题 CSS 里存在两类会外泄的选择器：
+ * 1. `.theme-<id> { --lanismd-*: ... }` —— 变量规则，若命中主应用根元素会覆盖全局变量
+ * 2. `[class*="theme-bloom"]` / `[class*="theme-bloom"] .milkdown...` 等属性选择器
+ *    —— 命中 class 含 theme-bloom 的任意元素（含主应用根元素残留类）
+ *
+ * 处理策略（轻量文本改写，不引入 CSS 解析器）：
+ * - `@font-face`、`@import` 等 at-rule 原样保留（字体定义无作用域，全局复用安全）
+ * - 其余顶层规则选择器统一前置 `.tm-preview-scope `，使变量与排版规则只作用于预览容器
+ * - 由于预览容器会被同时加上 `tm-preview-scope` 与 `theme-<id>` 类，原选择器在容器内
+ *   依旧命中，视觉还原度不变
+ */
+function scopeThemeCss(css: string): string {
+  const parts = css.split(/(@(?:font-face|import|keyframes|media|supports|charset)[^;{]*?\{[^}]*\})/g);
+  return parts
+    .map((part) => {
+      if (/^@(?:font-face|import|keyframes|media|supports|charset)/.test(part)) {
+        return part;
+      }
+      // 对普通规则块，将顶层选择器前置 .tm-preview-scope
+      return part.replace(
+        /([^{}]+)\{/g,
+        (_block, selectors: string) => {
+          const scoped = selectors
+            .split(',')
+            .map((s) => `.tm-preview-scope ${s.trim()}`)
+            .join(',\n');
+          return `${scoped} {`;
+        },
+      );
+    })
+    .join('');
 }
 
 /**
@@ -243,14 +243,14 @@ function MarketPreviewCanvas({
   manifest: PluginManifest;
   isInstalled: boolean;
 }) {
-  const preview = manifest.preview ?? DEFAULT_PREVIEW;
-  const { background, foreground, accent } = preview;
+  const preview = manifest.preview ?? PLACEHOLDER_PREVIEW;
+  const { background } = preview;
   const showLineNumbers = useSettingsStore(
     (s) => s.config.editor.codeBlock?.showLineNumbers !== false,
   );
   const codeBlockStyle = useSettingsStore((s) => s.config.editor.codeBlock?.style ?? 'classic');
 
-  // 局部主题作用域：让内容区真正反映所选主题配色，而非当前编辑器主题
+  // 局部主题作用域：仅已安装主题加载真实 CSS，让内容区反映所选主题配色
   const scopeClass = usePreviewThemeScope(manifest, isInstalled);
 
   return (
@@ -273,12 +273,16 @@ function MarketPreviewCanvas({
           ))}
         </div>
 
-        {/* 内容区：独立只读 Milkdown 实例渲染示例 markdown */}
+        {/* 内容区：已安装 → 独立只读 Milkdown 实例渲染示例；未安装 → 占位提示 */}
         <div className="tm-preview-content">
-          <ReadonlyPreviewEditor
-            showLineNumbers={showLineNumbers}
-            codeBlockStyle={codeBlockStyle}
-          />
+          {isInstalled ? (
+            <ReadonlyPreviewEditor
+              showLineNumbers={showLineNumbers}
+              codeBlockStyle={codeBlockStyle}
+            />
+          ) : (
+            <div className="tm-preview-placeholder">安装后可预览主题效果</div>
+          )}
         </div>
       </div>
     </div>

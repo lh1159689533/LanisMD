@@ -4,30 +4,25 @@ import { useSettingsStore } from '@/stores/settings-store';
 import { themeLoader } from '@/services';
 import { isCustomTheme, getCustomThemeId, type BuiltinTheme } from '@/types/config';
 
+/**
+ * 自定义主题失效时的自愈：主题文件已被删除（卸载/手动清理）但 config.theme
+ * 仍指向 `custom:xxx`，此时视觉与市场列表的「已启用」角标都会错乱。这里把
+ * config.theme 重置为「跟随系统」，触发 useTheme 重新走内置主题分支，从而
+ * 同步修正角标与样式，避免坏状态长期残留。
+ */
+function resetToSystemTheme(): void {
+  const { config, setConfig } = useSettingsStore.getState();
+  if (config.theme !== 'system') {
+    setConfig('theme', 'system');
+  }
+}
+
 // 内置主题与 CSS class 的映射（导出供预览窗口复用）
 export const BUILTIN_THEME_CLASS_MAP: Record<BuiltinTheme, string[]> = {
   light: ['theme-light'],
   dark: ['theme-dark', 'dark'], // 保留 dark class 兼容 Tailwind
   sepia: ['theme-sepia'],
   nord: ['theme-nord', 'dark'], // Nord 是深色主题，需要 dark class
-  // Bloom 系列 - 浅色
-  'bloom-petal': ['theme-bloom-petal'],
-  'bloom-spring': ['theme-bloom-spring'],
-  'bloom-amber': ['theme-bloom-amber'],
-  'bloom-ink': ['theme-bloom-ink'],
-  'bloom-mist': ['theme-bloom-mist'],
-  'bloom-ripple': ['theme-bloom-ripple'],
-  'bloom-stone': ['theme-bloom-stone'],
-  'bloom-verdant': ['theme-bloom-verdant'],
-  // Bloom 系列 - 深色（需要 dark class 兼容 Tailwind）
-  'bloom-petal-dark': ['theme-bloom-petal-dark', 'dark'],
-  'bloom-spring-dark': ['theme-bloom-spring-dark', 'dark'],
-  'bloom-amber-dark': ['theme-bloom-amber-dark', 'dark'],
-  'bloom-ink-dark': ['theme-bloom-ink-dark', 'dark'],
-  'bloom-mist-dark': ['theme-bloom-mist-dark', 'dark'],
-  'bloom-ripple-dark': ['theme-bloom-ripple-dark', 'dark'],
-  'bloom-stone-dark': ['theme-bloom-stone-dark', 'dark'],
-  'bloom-verdant-dark': ['theme-bloom-verdant-dark', 'dark'],
 };
 
 // 所有可能的主题 class（用于清理，导出供预览窗口复用）
@@ -39,23 +34,6 @@ export const ALL_THEME_CLASSES = [
   'theme-sepia',
   'theme-nord',
   'theme-custom',
-  // Bloom 系列
-  'theme-bloom-petal',
-  'theme-bloom-spring',
-  'theme-bloom-amber',
-  'theme-bloom-ink',
-  'theme-bloom-mist',
-  'theme-bloom-ripple',
-  'theme-bloom-stone',
-  'theme-bloom-verdant',
-  'theme-bloom-petal-dark',
-  'theme-bloom-spring-dark',
-  'theme-bloom-amber-dark',
-  'theme-bloom-ink-dark',
-  'theme-bloom-mist-dark',
-  'theme-bloom-ripple-dark',
-  'theme-bloom-stone-dark',
-  'theme-bloom-verdant-dark',
 ];
 
 export function useTheme() {
@@ -124,14 +102,15 @@ export function useTheme() {
           // 广播自定义主题变更事件到预览窗口
           broadcastThemeChange(`custom:${themeId}`);
         } else {
+          // 主题文件已不存在：重置配置为跟随系统，触发内置主题分支自愈
           console.error(
-            `[useTheme] Failed to load custom theme: ${themeId}, falling back to light`,
+            `[useTheme] Failed to load custom theme: ${themeId}, resetting to system`,
           );
-          applyBuiltinTheme('light');
+          resetToSystemTheme();
         }
       } catch (err) {
         console.error('[useTheme] Failed to apply custom theme:', err);
-        applyBuiltinTheme('light');
+        resetToSystemTheme();
       }
     };
 

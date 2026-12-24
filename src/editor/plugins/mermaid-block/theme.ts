@@ -2,7 +2,7 @@
  * Mermaid Block - 主题管理
  *
  * 使用 MutationObserver 监听 document.documentElement 的 class 变化。
- * 主题切换不只是明暗之分（sepia / nord / bloom 系 / 自定义主题），
+ * 主题切换不只是明暗之分（sepia / nord / 插件主题 / 自定义主题），
  * 因此以「主题签名」判断是否需要重新取色并重新渲染，而非只比较 .dark。
  *
  * @changelog

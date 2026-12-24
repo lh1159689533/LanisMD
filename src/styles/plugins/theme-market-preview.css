@@ -123,6 +123,16 @@
   overflow-y: auto;
 }
 
+/* 未安装主题的内容区占位提示 */
+.tm-preview-placeholder {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--lanismd-text-muted);
+}
+
 /*
  * 复用编辑器排版（.milkdown-editor-root .ProseMirror）但抹掉编辑器专用偏移：
  * base.css 里 .milkdown-editor-root 带了 80px 左内边距（给 block-handle 留位）、

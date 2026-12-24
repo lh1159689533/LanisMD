@@ -4,7 +4,7 @@
  * Mermaid 会把 themeVariables 里的色值直接写进 SVG 的 <style>，因此只能给它
  * 具体颜色（var() 在导出成图片后无法解析）。这里从当前主题的 CSS 变量读取
  * 编辑器底色 / 文字 / 边框，解析成 RGB 后派生出整套图表配色，让节点、子图、
- * 画布与页面底色同源，并随主题自动适配（含 bloom 系的 oklch 色彩空间）。
+ * 画布与页面底色同源，并随主题自动适配（含插件主题的 oklch 色彩空间）。
  *
  * @changelog
  * | 版本   | 变更说明                                 | 关联           |
@@ -43,7 +43,7 @@ function parseComponent(token: string, scale: number): number | null {
   return isPercent ? (value / 100) * scale : value;
 }
 
-/** OKLCH 转 sRGB（主题里 bloom 系全部使用 oklch 定义） */
+/** OKLCH 转 sRGB（部分主题/插件主题使用 oklch 定义颜色） */
 function oklchToRgb(lightness: number, chroma: number, hueDeg: number): Rgb {
   const hue = (hueDeg * Math.PI) / 180;
   const a = chroma * Math.cos(hue);
@@ -205,7 +205,7 @@ export interface MermaidPalette {
  * 依据当前主题解析图表配色
  *
  * 所有色值都从底色派生：节点/子图只是底色与文字色的低比例混合，
- * 因此换任何主题（sepia、nord、bloom 系、自定义）都不会出现冷灰蓝底
+ * 因此换任何主题（sepia、nord、插件主题、自定义）都不会出现冷灰蓝底
  * 压在暖色页面上的情况。
  */
 export function resolveMermaidPalette(): MermaidPalette {

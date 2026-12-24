@@ -8,6 +8,3 @@
 @import './dark.css';
 @import './sepia.css';
 @import './nord.css';
-
-/* Bloom 主题系列 */
-@import './bloom/index.css';

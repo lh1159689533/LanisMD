@@ -20,6 +20,8 @@ export interface ThemePreview {
 export interface PluginManifest {
   id: string;
   name: string;
+  /** 中文名（仓库 index.json 提供；缺省时回退到 name） */
+  nameZh?: string;
   version: string;
   type: string;
   description?: string;
@@ -28,7 +30,11 @@ export interface PluginManifest {
   homepage?: string;
   minAppVersion?: string;
   sha256?: string;
+  /** 是否为深色主题（用于按浅色/深色分组展示） */
+  isDark?: boolean;
   preview?: ThemePreview;
+  /** 最小预览 CSS token：主题作者显式声明的 --lanismd-* 变量，用于未安装主题预览内容区 */
+  previewTokens?: Record<string, string>;
 }
 
 /** 市场索引 */
@@ -42,4 +48,12 @@ export interface InstalledTheme {
   id: string;
   version: string;
   installedAt: string;
+  /** 显示名称（英文） */
+  name?: string;
+  /** 中文名 */
+  nameZh?: string;
+  /** 是否为深色主题（缺省时按 id 后缀 dark 推断） */
+  isDark?: boolean;
+  /** 主题预览色（来自 manifest.preview） */
+  preview?: ThemePreview;
 }

@@ -6,12 +6,14 @@
 //
 // 限流应对（Gitee 匿名约 60 次/小时）：
 // - fetch_index 结果缓存 1 小时，命中即返回，不发请求；
-// - 主题下载优先走 zipball 整包（1 次调用）；
+// - 主题下载通过 contents API 递归拉取（每个主题约 3-5 次调用）；
+// - Gitee 的 zipball / repository/archive 归档端点对匿名请求返回 401（风控），故弃用；
 // - GiteeClient 预留 access_token 字段（从环境变量读取、不落盘），未来遇限流再启用。
 //
 // @changelog
 // | 版本   | 变更说明                                             | 关联                                        |
 // | v1.0.0 | 初始实现：市场索引拉取/缓存、zipball 下载、安装/卸载 | REQ: 主题插件市场实现方案 TECH: Gitee API v5 |
+// | v1.1.0 | 下载改 contents 递归拉取，规避 zipball 匿名 401 风控 | REQ: 主题下载失败修复 TECH: Gitee Contents API |
 // /@changelog
 //
 // @author hhhuilli
@@ -74,6 +76,45 @@ impl GiteeClient {
             None => url.to_string(),
         }
     }
+
+    /// 发送 GET 请求并返回响应体文本，遇到 5xx 临时故障自动重试
+    ///
+    /// Gitee Contents API 会间歇性返回 502/503，单次失败即中断安装过于脆弱，
+    /// 故对 5xx 做有限次重试（退避递增），4xx（如 401/404）不重试、直接报错。
+    async fn get_with_retry(&self, url: &str, what: &str) -> Result<String, String> {
+        const MAX_ATTEMPTS: u32 = 3;
+
+        let mut last_err = String::new();
+        for attempt in 0..MAX_ATTEMPTS {
+            let resp = self
+                .http
+                .get(url)
+                .header("User-Agent", "lanismd")
+                .send()
+                .await
+                .map_err(|e| format!("{what}失败: {e}"))?;
+
+            let status = resp.status();
+            if status.is_success() {
+                return resp
+                    .text()
+                    .await
+                    .map_err(|e| format!("{what}响应读取失败: {e}"));
+            }
+
+            // 5xx 视为临时故障，退避后重试；4xx 直接报错
+            if !status.is_server_error() {
+                return Err(format!("{what}失败: HTTP {status}"));
+            }
+            last_err = format!("{what}失败: HTTP {status}");
+            if attempt + 1 < MAX_ATTEMPTS {
+                tokio::time::sleep(std::time::Duration::from_millis(300 * (attempt as u64 + 1)))
+                    .await;
+            }
+        }
+
+        Err(last_err)
+    }
 }
 
 /// Gitee Contents API 响应：content 字段为 base64 编码
@@ -82,6 +123,16 @@ struct GiteeContentResponse {
     content: String,
     #[allow(dead_code)]
     encoding: Option<String>,
+}
+
+/// Gitee Contents API 目录列表条目：type 区分 file / dir
+#[derive(Debug, Deserialize)]
+struct GiteeDirEntry {
+    #[serde(rename = "type")]
+    entry_type: String,
+    name: String,
+    #[allow(dead_code)]
+    path: Option<String>,
 }
 
 /// 内置兜底 index（随包携带，网络与缓存都不可用时兜底，保证市场不空白）
@@ -188,80 +239,95 @@ pub async fn fetch_index() -> Result<PluginIndex, String> {
     }
 }
 
-/// 下载主题包（zipball 整包），解压到临时目录后定位 themes/<id>/ 并复制到目标目录
-async fn download_theme_dir(id: &str) -> Result<PathBuf, String> {
-    let client = GiteeClient::new();
+/// 通过 Contents API 拉取单个文件内容并解码为字节
+///
+/// Gitee 的 zipball / repository/archive 归档端点对匿名请求返回 401（风控），
+/// 但 contents 端点可匿名访问，故改为逐个文件拉取。
+async fn fetch_file_content(client: &GiteeClient, path: &str) -> Result<Vec<u8>, String> {
     let url = client.append_token(&format!(
-        "{GITEE_API_BASE}/repos/{MARKET_OWNER}/{MARKET_REPO}/zipball"
+        "{GITEE_API_BASE}/repos/{MARKET_OWNER}/{MARKET_REPO}/contents/{path}"
     ));
 
-    let resp = client
-        .http
-        .get(&url)
-        .header("User-Agent", "lanismd")
-        .send()
-        .await
-        .map_err(|e| format!("下载主题包失败: {e}"))?;
+    let text = client
+        .get_with_retry(&url, &format!("下载主题文件 {path}"))
+        .await?;
 
-    let status = resp.status();
-    if !status.is_success() {
-        return Err(format!("下载主题包失败: HTTP {status}"));
-    }
+    let content_resp: GiteeContentResponse =
+        serde_json::from_str(&text).map_err(|e| format!("解析主题文件 {path} 响应失败: {e}"))?;
 
-    let bytes = resp
-        .bytes()
-        .await
-        .map_err(|e| format!("读取主题包失败: {e}"))?;
+    base64::Engine::decode(
+        &base64::engine::general_purpose::STANDARD,
+        content_resp.content.trim(),
+    )
+    .map_err(|e| format!("主题文件 {path} base64 解码失败: {e}"))
+}
 
-    // 解压到临时目录
-    let tmp_dir = tempfile::tempdir().map_err(|e| format!("创建临时目录失败: {e}"))?;
-    let reader = std::io::Cursor::new(bytes);
-    let mut archive = zip::ZipArchive::new(reader).map_err(|e| format!("解析主题包失败: {e}"))?;
+/// 递归拉取 themes/<id>/ 目录下所有文件到指定本地目录
+///
+/// 通过 contents API 逐目录列出条目、逐文件拉取，避免 zipball 整包下载的 401 风控。
+async fn fetch_theme_tree(
+    client: &GiteeClient,
+    remote_dir: &str,
+    local_dir: &Path,
+) -> Result<(), String> {
+    let url = client.append_token(&format!(
+        "{GITEE_API_BASE}/repos/{MARKET_OWNER}/{MARKET_REPO}/contents/{remote_dir}"
+    ));
 
-    // zipball 顶层为 <owner>-<repo>-<shortsha>/，需定位该前缀下的 themes/<id>/
-    let mut found_theme = false;
+    let text = client
+        .get_with_retry(&url, &format!("读取主题目录 {remote_dir}"))
+        .await?;
 
-    for i in 0..archive.len() {
-        let mut entry = archive
-            .by_index(i)
-            .map_err(|e| format!("读取主题包条目失败: {e}"))?;
-        let name = entry
-            .name()
-            .map_err(|e| format!("读取主题包条目名失败: {e}"))?
-            .to_string();
-
-        // 匹配 themes/<id>/ 目录下的条目（含 themes/<id>/plugin.json 与 themes/<id>/<id>.css）
-        let normalized = name.trim_start_matches('/');
-        let segments: Vec<&str> = normalized.split('/').collect();
-
-        // 找到 themes/<id>/ 的位置（segments 中 themes 之后紧跟 id）
-        let Some(pos) = segments.iter().position(|s| *s == "themes") else {
-            continue;
-        };
-        if segments.get(pos + 1).map(|s| *s) != Some(id) {
-            continue;
+    // 尝试按目录条目数组解析；若失败（单文件对象），则按文件拉取
+    let entries: Result<Vec<GiteeDirEntry>, _> = serde_json::from_str(&text);
+    let entries = match entries {
+        Ok(list) => list,
+        // 单文件对象：字段含 content，直接按文件处理
+        Err(_) => {
+            let bytes = fetch_file_content(client, remote_dir).await?;
+            std::fs::create_dir_all(local_dir.parent().unwrap_or(local_dir))
+                .map_err(|e| format!("创建目录失败: {e}"))?;
+            std::fs::write(local_dir, bytes).map_err(|e| format!("写入文件失败: {e}"))?;
+            return Ok(());
         }
-        found_theme = true;
+    };
 
-        // 解压到 tmp_dir 根：相对路径取 themes/<id>/ 之后的部分
-        let relative: Vec<&str> = segments[pos + 2..].to_vec();
-        if relative.is_empty() {
-            continue;
-        }
-        let out_path = tmp_dir.path().join(relative.join("/"));
-        if name.ends_with('/') {
-            std::fs::create_dir_all(&out_path).map_err(|e| format!("创建目录失败: {e}"))?;
+    for entry in entries {
+        let remote_path = format!("{remote_dir}/{}", entry.name);
+        let local_path = local_dir.join(&entry.name);
+        if entry.entry_type == "dir" {
+            std::fs::create_dir_all(&local_path).map_err(|e| format!("创建目录失败: {e}"))?;
+            Box::pin(fetch_theme_tree(client, &remote_path, &local_path)).await?;
         } else {
-            if let Some(parent) = out_path.parent() {
+            let bytes = fetch_file_content(client, &remote_path).await?;
+            if let Some(parent) = local_path.parent() {
                 std::fs::create_dir_all(parent).map_err(|e| format!("创建目录失败: {e}"))?;
             }
-            let mut out_file =
-                std::fs::File::create(&out_path).map_err(|e| format!("创建文件失败: {e}"))?;
-            std::io::copy(&mut entry, &mut out_file).map_err(|e| format!("写入文件失败: {e}"))?;
+            std::fs::write(&local_path, bytes).map_err(|e| format!("写入文件失败: {e}"))?;
         }
     }
 
-    if !found_theme {
+    Ok(())
+}
+
+/// 下载主题包（改用 Contents API 递归拉取），落地到临时目录后返回主题目录
+///
+/// 原 zipball 整包下载因 Gitee 匿名风控返回 401，现改为通过 contents 端点
+/// 逐文件拉取 themes/<id>/ 下的所有内容（含 fonts/ 子目录与二进制字体文件）。
+async fn download_theme_dir(id: &str) -> Result<PathBuf, String> {
+    let client = GiteeClient::new();
+    let tmp_dir = tempfile::tempdir().map_err(|e| format!("创建临时目录失败: {e}"))?;
+
+    let remote_dir = format!("themes/{id}");
+    let mut fetched = false;
+
+    fetch_theme_tree(&client, &remote_dir, tmp_dir.path()).await?;
+    // 校验目录确实存在且非空
+    if let Ok(entries) = std::fs::read_dir(tmp_dir.path()) {
+        fetched = entries.count() > 0;
+    }
+
+    if !fetched {
         return Err(format!("主题包中未找到主题目录 themes/{id}/"));
     }
 
@@ -343,10 +409,16 @@ pub async fn install_theme(manifest: PluginManifest) -> Result<(), String> {
     // 更新安装记录
     let mut installed = read_installed()?;
     installed.retain(|t| t.id != id);
+    // 主题浅深色：优先 manifest.isDark；缺失时按名称后缀 -dark / 关键词推断
+    let is_dark = manifest.is_dark.or_else(|| infer_is_dark(&id));
     installed.push(InstalledTheme {
         id: id.clone(),
         version: manifest.version.clone(),
         installed_at: chrono::Utc::now().to_rfc3339(),
+        name: Some(manifest.name.clone()),
+        name_zh: manifest.name_zh.clone(),
+        is_dark,
+        preview: manifest.preview.clone(),
     });
     write_installed(&installed)?;
 
@@ -373,6 +445,16 @@ pub async fn uninstall_theme(id: String) -> Result<(), String> {
 /// 列出已安装主题
 pub async fn list_installed() -> Result<Vec<InstalledTheme>, String> {
     read_installed()
+}
+
+/// 根据主题 id 推断是否深色：manifest.isDark 缺失时，按 id 是否含 -dark / dark 后缀兜底
+fn infer_is_dark(id: &str) -> Option<bool> {
+    let lower = id.to_ascii_lowercase();
+    if lower.ends_with("-dark") || lower.ends_with("_dark") || lower == "dark" {
+        Some(true)
+    } else {
+        None
+    }
 }
 
 fn read_installed() -> Result<Vec<InstalledTheme>, String> {

@@ -7,12 +7,11 @@ import {
   RiCodeSSlashLine,
   RiEyeLine,
   RiPaletteLine,
-  RiArrowRightSLine,
   RiHistoryLine,
 } from 'react-icons/ri';
 import { AiIcon } from '@/components/common/AiIcon';
 import { GitStatusItems } from '@/components/git/GitStatusItems';
-import { TbLeaf, TbSnowflake, TbFlower, TbBookOff, TbBook } from 'react-icons/tb';
+import { TbLeaf, TbSnowflake, TbBookOff, TbBook } from 'react-icons/tb';
 import { useEditorStore } from '@/stores/editor-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useFileStore } from '@/stores/file-store';
@@ -20,14 +19,16 @@ import { useFileTreeStore } from '@/stores/file-tree-store';
 import { useUIStore } from '@/stores/ui-store';
 import { useAiChatStore } from '@/stores/ai-chat-store';
 import { useVersionStore } from '@/stores/version-store';
-import { themeLoader, type ThemeMetadata } from '@/services';
 import {
   BUILTIN_THEME_LIST,
   isCustomTheme,
   getCustomThemeId,
   type BuiltinTheme,
+  type ThemeInfo,
 } from '@/types/config';
-import type { ThemeMode, ThemeInfo } from '@/types';
+import type { ThemeMode } from '@/types';
+import { usePluginStore } from '@/stores/plugin-store';
+import { partitionInstalledThemes } from '@/utils/installed-theme';
 import { cn } from '@/utils/cn';
 import { toggleImmersiveReading } from '@/utils/immersive-reading';
 
@@ -38,24 +39,6 @@ const BUILTIN_THEME_ICONS: Record<BuiltinTheme | 'system', React.ReactNode> = {
   dark: <RiMoonLine size={13} />,
   sepia: <TbLeaf size={13} />,
   nord: <TbSnowflake size={13} />,
-  // Bloom 系列 - 浅色
-  'bloom-petal': <TbFlower size={13} />,
-  'bloom-spring': <TbFlower size={13} />,
-  'bloom-amber': <TbFlower size={13} />,
-  'bloom-ink': <TbFlower size={13} />,
-  'bloom-mist': <TbFlower size={13} />,
-  'bloom-ripple': <TbFlower size={13} />,
-  'bloom-stone': <TbFlower size={13} />,
-  'bloom-verdant': <TbFlower size={13} />,
-  // Bloom 系列 - 深色
-  'bloom-petal-dark': <TbFlower size={13} />,
-  'bloom-spring-dark': <TbFlower size={13} />,
-  'bloom-amber-dark': <TbFlower size={13} />,
-  'bloom-ink-dark': <TbFlower size={13} />,
-  'bloom-mist-dark': <TbFlower size={13} />,
-  'bloom-ripple-dark': <TbFlower size={13} />,
-  'bloom-stone-dark': <TbFlower size={13} />,
-  'bloom-verdant-dark': <TbFlower size={13} />,
 };
 
 /**
@@ -68,163 +51,36 @@ function getThemeIcon(theme: ThemeMode): React.ReactNode {
   return BUILTIN_THEME_ICONS[theme as BuiltinTheme | 'system'];
 }
 
-// 主题分组
-const BASE_THEMES = BUILTIN_THEME_LIST.filter((t) => !t.id.startsWith('bloom-'));
-const BLOOM_LIGHT_THEMES = BUILTIN_THEME_LIST.filter(
-  (t) => t.id.startsWith('bloom-') && !t.id.endsWith('-dark'),
-);
-const BLOOM_DARK_THEMES = BUILTIN_THEME_LIST.filter(
-  (t) => t.id.startsWith('bloom-') && t.id.endsWith('-dark'),
-);
+// 内置主题分组（浅色 / 深色），「跟随系统」单独保留在顶部
+const BUILTIN_LIGHT_THEMES = BUILTIN_THEME_LIST.filter((t) => t.id !== 'system' && !t.isDark);
+const BUILTIN_DARK_THEMES = BUILTIN_THEME_LIST.filter((t) => t.id !== 'system' && t.isDark);
+const SYSTEM_THEME = BUILTIN_THEME_LIST.find((t) => t.id === 'system');
 
-// Bloom 子菜单组件
-interface BloomSubmenuProps {
-  lightThemes: ThemeInfo[];
-  darkThemes: ThemeInfo[];
-  currentTheme: ThemeMode;
-  onSelect: (theme: ThemeMode) => void;
-  parentRef: React.RefObject<HTMLDivElement | null>;
-}
-
-function BloomSubmenu({
-  lightThemes,
-  darkThemes,
-  currentTheme,
+/** 单个主题菜单项 */
+function ThemeMenuItem({
+  theme,
+  icon,
+  selected,
   onSelect,
-  parentRef,
-}: BloomSubmenuProps) {
-  const submenuRef = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<'left' | 'right'>('left');
-
-  // 自动检测展开方向
-  useEffect(() => {
-    if (!parentRef.current || !submenuRef.current) return;
-
-    const parentRect = parentRef.current.getBoundingClientRect();
-    const submenuWidth = submenuRef.current.offsetWidth;
-    const windowWidth = window.innerWidth;
-
-    // 如果右侧空间足够，向右展开；否则向左
-    if (parentRect.right + submenuWidth + 8 < windowWidth) {
-      setPosition('right');
-    } else {
-      setPosition('left');
-    }
-  }, [parentRef]);
-
-  return (
-    <div
-      ref={submenuRef}
-      className={cn(
-        'absolute bottom-0 min-w-[140px]',
-        'max-h-[60vh] overflow-y-auto',
-        'rounded-md border border-[var(--lanismd-editor-border)]',
-        'bg-[var(--lanismd-editor-bg)] py-1 shadow-lg',
-        position === 'left' ? 'right-full mr-1' : 'left-full ml-1',
-      )}
-    >
-      {/* 浅色主题 */}
-      {lightThemes.map((theme) => (
-        <button
-          key={theme.id}
-          onClick={() => onSelect(theme.id)}
-          className={cn(
-            'flex w-full items-center gap-2 whitespace-nowrap px-3 py-1.5 text-left text-[11px]',
-            'transition-colors hover:bg-[var(--lanismd-sidebar-hover)]',
-            currentTheme === theme.id && 'bg-[var(--lanismd-sidebar-active)]',
-          )}
-          title={theme.description}
-        >
-          {BUILTIN_THEME_ICONS[theme.id as BuiltinTheme]}
-          <span>{theme.name.replace('Bloom ', '')}</span>
-        </button>
-      ))}
-
-      {/* 分隔线 */}
-      <div className="my-1 border-t border-[var(--lanismd-editor-border)]" />
-
-      {/* 深色主题 */}
-      {darkThemes.map((theme) => (
-        <button
-          key={theme.id}
-          onClick={() => onSelect(theme.id)}
-          className={cn(
-            'flex w-full items-center gap-2 whitespace-nowrap px-3 py-1.5 text-left text-[11px]',
-            'transition-colors hover:bg-[var(--lanismd-sidebar-hover)]',
-            currentTheme === theme.id && 'bg-[var(--lanismd-sidebar-active)]',
-          )}
-          title={theme.description}
-        >
-          {BUILTIN_THEME_ICONS[theme.id as BuiltinTheme]}
-          <span>{theme.name.replace('Bloom ', '')}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-// 自定义主题子菜单组件
-interface CustomThemeSubmenuProps {
-  themes: ThemeMetadata[];
-  currentTheme: ThemeMode;
+}: {
+  theme: ThemeInfo;
+  icon: React.ReactNode;
+  selected: boolean;
   onSelect: (theme: ThemeMode) => void;
-  parentRef: React.RefObject<HTMLDivElement | null>;
-}
-
-function CustomThemeSubmenu({
-  themes,
-  currentTheme,
-  onSelect,
-  parentRef,
-}: CustomThemeSubmenuProps) {
-  const submenuRef = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<'left' | 'right'>('left');
-
-  // 自动检测展开方向
-  useEffect(() => {
-    if (!parentRef.current || !submenuRef.current) return;
-
-    const parentRect = parentRef.current.getBoundingClientRect();
-    const submenuWidth = submenuRef.current.offsetWidth;
-    const windowWidth = window.innerWidth;
-
-    if (parentRect.right + submenuWidth + 8 < windowWidth) {
-      setPosition('right');
-    } else {
-      setPosition('left');
-    }
-  }, [parentRef]);
-
-  const isCustomThemeSelected = (themeId: string) =>
-    isCustomTheme(currentTheme) && currentTheme === `custom:${themeId}`;
-
+}) {
   return (
-    <div
-      ref={submenuRef}
+    <button
+      onClick={() => onSelect(theme.id)}
       className={cn(
-        'absolute bottom-0 min-w-[140px]',
-        'max-h-[60vh] overflow-y-auto',
-        'rounded-md border border-[var(--lanismd-editor-border)]',
-        'bg-[var(--lanismd-editor-bg)] py-1 shadow-lg',
-        position === 'left' ? 'right-full mr-1' : 'left-full ml-1',
+        'flex w-full items-center gap-2 whitespace-nowrap px-3 py-1.5 text-left text-[11px]',
+        'transition-colors hover:bg-[var(--lanismd-sidebar-hover)]',
+        selected && 'bg-[var(--lanismd-sidebar-active)]',
       )}
+      title={theme.description}
     >
-      {themes.map((theme) => (
-        <button
-          key={theme.id}
-          onClick={() => onSelect(`custom:${theme.id}`)}
-          className={cn(
-            'flex w-full items-center gap-2 whitespace-nowrap px-3 py-1.5 text-left text-[11px]',
-            'transition-colors hover:bg-[var(--lanismd-sidebar-hover)]',
-            isCustomThemeSelected(theme.id) && 'bg-[var(--lanismd-sidebar-active)]',
-          )}
-          title={`用户主题: ${theme.name}`}
-        >
-          <RiPaletteLine size={13} />
-          <span>{theme.name}</span>
-        </button>
-      ))}
-    </div>
+      {icon}
+      <span>{theme.nameZh || theme.name}</span>
+    </button>
   );
 }
 
@@ -245,24 +101,23 @@ export function StatusBar() {
   // 有对话正在生成时，入口高亮提示（面板关闭时也能感知）
   const chatRunning = useAiChatStore((s) => Object.keys(s.runningIds).length > 0);
   const [showThemeMenu, setShowThemeMenu] = useState(false);
-  const [showBloomSubmenu, setShowBloomSubmenu] = useState(false);
-  const [showCustomSubmenu, setShowCustomSubmenu] = useState(false);
-  const [userThemes, setUserThemes] = useState<ThemeMetadata[]>([]);
   const themeButtonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const bloomItemRef = useRef<HTMLDivElement>(null);
-  const customItemRef = useRef<HTMLDivElement>(null);
-  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 已安装插件主题（作为「浅色/深色」分组的来源，安装/卸载后由 plugin-store 自动刷新）
+  const installed = usePluginStore((s) => s.installed);
+  const loadInstalled = usePluginStore((s) => s.loadInstalled);
+  const { light: installedLight, dark: installedDark } = partitionInstalledThemes(installed);
+
+  // 挂载时加载已安装主题（StatusBar 常驻，启动即拉一次，后续安装/卸载由 store 驱动刷新）
+  useEffect(() => {
+    void loadInstalled();
+  }, [loadInstalled]);
 
   const aiOn = config.ai?.enabled !== false;
   // 未打开文件夹时不提供对话入口；面板若已经打开（如编辑器内发起）仍保留入口以便关闭
   const hasFolder = useFileTreeStore((s) => s.rootPath !== null);
   const showAiChatEntry = aiOn && (hasFolder || aiChatOpen);
-
-  // 加载用户自定义主题列表
-  useEffect(() => {
-    themeLoader.listUserThemes().then(setUserThemes);
-  }, []);
 
   // 点击外部关闭菜单
   useEffect(() => {
@@ -276,62 +131,12 @@ export function StatusBar() {
         !themeButtonRef.current.contains(e.target as Node)
       ) {
         setShowThemeMenu(false);
-        setShowBloomSubmenu(false);
-        setShowCustomSubmenu(false);
       }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showThemeMenu]);
-
-  // 清理 hover timeout
-  useEffect(() => {
-    return () => {
-      if (hoverTimeoutRef.current) {
-        clearTimeout(hoverTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  // Bloom 菜单项悬停处理
-  const handleBloomMouseEnter = useCallback(() => {
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-    }
-    setShowBloomSubmenu(true);
-    setShowCustomSubmenu(false);
-  }, []);
-
-  const handleBloomMouseLeave = useCallback(() => {
-    hoverTimeoutRef.current = setTimeout(() => {
-      setShowBloomSubmenu(false);
-    }, 150);
-  }, []);
-
-  // 自定义主题菜单项悬停处理
-  const handleCustomMouseEnter = useCallback(() => {
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-    }
-    setShowCustomSubmenu(true);
-    setShowBloomSubmenu(false);
-  }, []);
-
-  const handleCustomMouseLeave = useCallback(() => {
-    hoverTimeoutRef.current = setTimeout(() => {
-      setShowCustomSubmenu(false);
-    }, 150);
-  }, []);
-
-  // 其他菜单项悬停时关闭所有子菜单
-  const handleOtherItemMouseEnter = useCallback(() => {
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-    }
-    setShowBloomSubmenu(false);
-    setShowCustomSubmenu(false);
-  }, []);
 
   const toggleMode = () => {
     setMode(mode === 'wysiwyg' ? 'source' : 'wysiwyg');
@@ -340,8 +145,6 @@ export function StatusBar() {
   const handleThemeSelect = (theme: ThemeMode) => {
     setConfig('theme', theme);
     setShowThemeMenu(false);
-    setShowBloomSubmenu(false);
-    setShowCustomSubmenu(false);
   };
 
   // 获取当前主题的描述
@@ -474,98 +277,57 @@ export function StatusBar() {
             <div
               ref={menuRef}
               className={cn(
-                'absolute bottom-full right-0 mb-1 min-w-[140px]',
+                'absolute bottom-full right-0 mb-1 min-w-[160px]',
+                'max-h-[70vh] overflow-y-auto',
                 'rounded-md border border-[var(--lanismd-editor-border)]',
                 'z-100 bg-[var(--lanismd-editor-bg)] py-1 shadow-lg',
               )}
             >
-              {/* 基础主题 */}
-              {BASE_THEMES.map((theme) => (
-                <button
+              {/* 跟随系统（保持现状，单独保留在顶部） */}
+              {SYSTEM_THEME && (
+                <ThemeMenuItem
+                  theme={SYSTEM_THEME}
+                  icon={BUILTIN_THEME_ICONS.system}
+                  selected={config.theme === SYSTEM_THEME.id}
+                  onSelect={handleThemeSelect}
+                />
+              )}
+
+              {/* 浅色主题：内置 + 已安装插件主题 */}
+              <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wide opacity-50">
+                浅色
+              </div>
+              {[...BUILTIN_LIGHT_THEMES, ...installedLight].map((theme) => (
+                <ThemeMenuItem
                   key={theme.id}
-                  onClick={() => handleThemeSelect(theme.id)}
-                  onMouseEnter={handleOtherItemMouseEnter}
-                  className={cn(
-                    'flex w-full items-center gap-2 whitespace-nowrap px-3 py-1.5 text-left text-[11px]',
-                    'transition-colors hover:bg-[var(--lanismd-sidebar-hover)]',
-                    config.theme === theme.id && 'bg-[var(--lanismd-sidebar-active)]',
-                  )}
-                  title={theme.description}
-                >
-                  {BUILTIN_THEME_ICONS[theme.id as BuiltinTheme | 'system']}
-                  <span>{theme.name}</span>
-                </button>
+                  theme={theme}
+                  icon={
+                    theme.id.startsWith('custom:')
+                      ? <RiPaletteLine size={13} />
+                      : BUILTIN_THEME_ICONS[theme.id as BuiltinTheme | 'system']
+                  }
+                  selected={config.theme === theme.id}
+                  onSelect={handleThemeSelect}
+                />
               ))}
 
-              {/* 分隔线 */}
-              <div className="my-1 border-t border-[var(--lanismd-editor-border)]" />
-
-              {/* Bloom 系列入口 */}
-              <div
-                ref={bloomItemRef}
-                className="relative"
-                onMouseEnter={handleBloomMouseEnter}
-                onMouseLeave={handleBloomMouseLeave}
-              >
-                <div
-                  className={cn(
-                    'flex w-full cursor-default items-center justify-between gap-2 px-3 py-1.5 text-left text-[11px]',
-                    'transition-colors hover:bg-[var(--lanismd-sidebar-hover)]',
-                    config.theme.startsWith('bloom-') && 'bg-[var(--lanismd-sidebar-active)]',
-                  )}
-                >
-                  <span className="flex items-center gap-2">
-                    <TbFlower size={13} />
-                    <span>Bloom 系列</span>
-                  </span>
-                  <RiArrowRightSLine size={14} className="opacity-60" />
-                </div>
-
-                {/* Bloom 子菜单 */}
-                {showBloomSubmenu && (
-                  <BloomSubmenu
-                    lightThemes={BLOOM_LIGHT_THEMES}
-                    darkThemes={BLOOM_DARK_THEMES}
-                    currentTheme={config.theme}
-                    onSelect={handleThemeSelect}
-                    parentRef={bloomItemRef}
-                  />
-                )}
+              {/* 深色主题：内置 + 已安装插件主题 */}
+              <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wide opacity-50">
+                深色
               </div>
-
-              {/* 自定义主题入口（仅当有自定义主题时显示） */}
-              {userThemes.length > 0 && (
-                <div
-                  ref={customItemRef}
-                  className="relative"
-                  onMouseEnter={handleCustomMouseEnter}
-                  onMouseLeave={handleCustomMouseLeave}
-                >
-                  <div
-                    className={cn(
-                      'flex w-full cursor-default items-center justify-between gap-2 px-3 py-1.5 text-left text-[11px]',
-                      'transition-colors hover:bg-[var(--lanismd-sidebar-hover)]',
-                      isCustomTheme(config.theme) && 'bg-[var(--lanismd-sidebar-active)]',
-                    )}
-                  >
-                    <span className="flex items-center gap-2">
-                      <RiPaletteLine size={13} />
-                      <span>自定义主题</span>
-                    </span>
-                    <RiArrowRightSLine size={14} className="opacity-60" />
-                  </div>
-
-                  {/* 自定义主题子菜单 */}
-                  {showCustomSubmenu && (
-                    <CustomThemeSubmenu
-                      themes={userThemes}
-                      currentTheme={config.theme}
-                      onSelect={handleThemeSelect}
-                      parentRef={customItemRef}
-                    />
-                  )}
-                </div>
-              )}
+              {[...BUILTIN_DARK_THEMES, ...installedDark].map((theme) => (
+                <ThemeMenuItem
+                  key={theme.id}
+                  theme={theme}
+                  icon={
+                    theme.id.startsWith('custom:')
+                      ? <RiPaletteLine size={13} />
+                      : BUILTIN_THEME_ICONS[theme.id as BuiltinTheme | 'system']
+                  }
+                  selected={config.theme === theme.id}
+                  onSelect={handleThemeSelect}
+                />
+              ))}
             </div>
           )}
         </div>

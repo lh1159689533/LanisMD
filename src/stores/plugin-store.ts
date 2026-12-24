@@ -12,6 +12,7 @@
 import { create } from 'zustand';
 import { pluginService } from '@/services/plugin-service';
 import { useUIStore } from './ui-store';
+import { useSettingsStore } from './settings-store';
 import type { PluginManifest, InstalledTheme } from '@/types/plugin';
 
 function toast(type: 'info' | 'success' | 'warning' | 'error', message: string): void {
@@ -38,6 +39,8 @@ interface PluginState {
 
   /** 并发拉取市场列表 + 已安装列表 */
   refresh: () => Promise<void>;
+  /** 仅拉取已安装主题列表（供右下角菜单/设置页挂载时用，避免拉市场索引） */
+  loadInstalled: () => Promise<void>;
   /** 安装主题 */
   install: (manifest: PluginManifest) => Promise<boolean>;
   /** 卸载主题 */
@@ -78,6 +81,15 @@ export const usePluginStore = create<PluginState>()((set, get) => ({
     }
   },
 
+  loadInstalled: async () => {
+    try {
+      const installed = await pluginService.listInstalled();
+      set({ installed });
+    } catch (err) {
+      console.error('[plugin] 加载已安装主题失败:', err);
+    }
+  },
+
   install: async (manifest) => {
     if (get().installingId) return false;
     set({ installingId: manifest.id });
@@ -100,6 +112,12 @@ export const usePluginStore = create<PluginState>()((set, get) => ({
     try {
       await pluginService.uninstall(id);
       await get().refresh();
+      // 若卸载的正是当前启用的主题，重置为跟随系统，避免「已启用」角标残留、
+      // 且已删除的主题文件仍被 useTheme 引用导致主题不失效。
+      const { config, setConfig } = useSettingsStore.getState();
+      if (config.theme === `custom:${id}`) {
+        setConfig('theme', 'system');
+      }
       toast('success', '已卸载主题');
       return true;
     } catch (err) {
