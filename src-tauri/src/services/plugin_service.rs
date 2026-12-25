@@ -14,6 +14,7 @@
 // | 版本   | 变更说明                                             | 关联                                        |
 // | v1.0.0 | 初始实现：市场索引拉取/缓存、zipball 下载、安装/卸载 | REQ: 主题插件市场实现方案 TECH: Gitee API v5 |
 // | v1.1.0 | 下载改 contents 递归拉取，规避 zipball 匿名 401 风控 | REQ: 主题下载失败修复 TECH: Gitee Contents API |
+// | v1.2.0 | 索引请求加 t 时间戳绕 Gitee 缓存；过期后失败直接报错 | REQ: 主题仓库刷新不生效修复 TECH: 缓存策略 |
 // /@changelog
 //
 // @author hhhuilli
@@ -135,14 +136,6 @@ struct GiteeDirEntry {
     path: Option<String>,
 }
 
-/// 内置兜底 index（随包携带，网络与缓存都不可用时兜底，保证市场不空白）
-fn builtin_default_index() -> PluginIndex {
-    PluginIndex {
-        version: 1,
-        plugins: Vec::new(),
-    }
-}
-
 /// 应用数据目录
 fn data_dir() -> Result<PathBuf, String> {
     app_state::data_dir()
@@ -163,7 +156,7 @@ fn installed_path() -> Result<PathBuf, String> {
     Ok(plugins_dir()?.join(INSTALLED_FILE))
 }
 
-/// 拉取市场索引（带 1 小时缓存；失败降级到缓存或内置兜底）
+/// 拉取市场索引（带 1 小时缓存；缓存过期后请求失败直接返回错误，不再降级兜底）
 pub async fn fetch_index() -> Result<PluginIndex, String> {
     // 命中缓存且未过期：直接返回
     {
@@ -178,8 +171,10 @@ pub async fn fetch_index() -> Result<PluginIndex, String> {
     }
 
     let client = GiteeClient::new();
+    // 附加 t=当前毫秒时间戳，绕过 Gitee 侧的内容缓存
+    let ts = chrono::Utc::now().timestamp_millis();
     let url = client.append_token(&format!(
-        "{GITEE_API_BASE}/repos/{MARKET_OWNER}/{MARKET_REPO}/contents/index.json"
+        "{GITEE_API_BASE}/repos/{MARKET_OWNER}/{MARKET_REPO}/contents/index.json?t={ts}"
     ));
 
     let fetch = async {
@@ -226,15 +221,9 @@ pub async fn fetch_index() -> Result<PluginIndex, String> {
             Ok(index)
         }
         Err(err) => {
-            // 降级：上次缓存（即使已过期）→ 内置兜底
-            if let Ok(cache) = INDEX_CACHE.lock() {
-                if let Some(cached) = cache.as_ref() {
-                    eprintln!("[plugin_service] 拉取市场索引失败，降级到缓存: {err}");
-                    return Ok(cached.index.clone());
-                }
-            }
-            eprintln!("[plugin_service] 拉取市场索引失败，使用内置兜底: {err}");
-            Ok(builtin_default_index())
+            // 缓存过期后请求失败：直接返回错误，不降级到旧缓存或内置兜底
+            eprintln!("[plugin_service] 拉取市场索引失败: {err}");
+            Err(err)
         }
     }
 }

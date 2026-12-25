@@ -19,6 +19,7 @@
  * | v1.5.0 | 未安装主题用 manifest.previewTokens 渲染内容区近似预览 | REQ: 支持未安装主题预览 TECH: previewTokens 作用域变量 |
  * | v1.5.1 | 修复已安装主题变量声明被 scopeThemeCss 误改为后代选择器导致 token 失效 | REQ: 主题预览 token 不生效 TECH: 区分并列/后代选择器改写 |
  * | v1.6.0 | 已安装/未安装统一走 previewTokens 方案，移除 scopeThemeCss 与真实 CSS 加载 | REQ: 预览统一 previewTokens 方案 TECH: 删除 scopeThemeCss |
+ * | v1.6.1 | 白名单补齐 h1/h2 border-bottom，修复主题声明的标题下边框在预览中不生效 | REQ: 主题预览 h1 下边框 TECH: PREVIEW_TOKEN_KEYS |
  * /@changelog
  *
  * @author hhhuilli
@@ -93,6 +94,8 @@ const PREVIEW_TOKEN_KEYS = [
   '--lanismd-ol-marker-color',
   '--lanismd-font-sans',
   '--lanismd-editor-border',
+  '--lanismd-h1-border-bottom',
+  '--lanismd-h2-border-bottom',
 ] as const;
 
 /**
