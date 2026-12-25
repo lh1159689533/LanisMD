@@ -55,7 +55,6 @@ import { tooltip, configureTooltip } from './plugins/tooltip-toolbar';
 import {
   linkInputRulePlugin,
   linkBlurPlugin,
-  linkPastePlugin,
   linkTooltip,
   configureLinkTooltip,
   linkClickPlugin,
@@ -304,7 +303,6 @@ export function createEditor(root: HTMLElement, defaultValue: string) {
       .use(imageInlineComponent)
       .use(extendedImageBlockSchema)
       .use(remarkHtmlImagePlugin)
-      .use(linkPastePlugin)
       .use(imageBlockPastePlugin)
       .use(imageBlockToolbarPlugin)
       .use(imageBlockContextMenuPlugin)
