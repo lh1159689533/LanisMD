@@ -315,12 +315,19 @@
   flex-shrink: 0;
 }
 
-/* AI 按钮上的小三角箭头 */
+/* AI 按钮上的小三角箭头：作为独立点击目标展开下拉菜单 */
 .milkdown-tooltip-btn-arrow {
   display: flex;
   align-items: center;
   margin-left: 1px;
+  padding: 2px;
+  border-radius: 3px;
   opacity: 0.5;
+}
+
+.milkdown-tooltip-btn-arrow:hover {
+  opacity: 1;
+  background-color: var(--lanismd-tooltip-btn-hover, rgba(0, 0, 0, 0.06));
 }
 
 .milkdown-tooltip-btn-ai .milkdown-tooltip-btn-arrow {

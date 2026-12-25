@@ -33,8 +33,10 @@ import {
   insertBlockAtCursor,
 } from './image-block';
 import { runAiCommand } from './ai-edit';
+import { serializeRangeToMarkdown } from './ai-edit/commit/markdown-bridge';
 import { beginCommentFromView } from './comment';
 import { toggleInlineCode, isInlineCodeActive } from './inline-code';
+import { attachToChat } from '@/services/ai/chat-runner';
 
 // ---------------------------------------------------------------------------
 // 辅助函数
@@ -578,7 +580,7 @@ class TooltipToolbarView {
       markName: null,
       extraClass: 'milkdown-tooltip-btn-ai',
       isVisible: () => isAiToolbarEnabled(),
-      action: (view) => this.handleAiCommand(view, AI_COMMANDS.polish),
+      action: (view) => this.handleAiChatOpen(view),
       submenuItems: () => this.buildAiSubmenuItems(),
     },
   ];
@@ -664,7 +666,7 @@ class TooltipToolbarView {
       btn.setAttribute('title', def.title);
       btn.type = 'button';
 
-      // 有子菜单的按钮：添加下拉箭头，hover 展开
+      // 有子菜单的按钮：添加下拉箭头，点击箭头展开子菜单，点击主体执行默认动作
       if (def.submenuItems) {
         // 添加小三角指示有子菜单
         const arrow = document.createElement('span');
@@ -673,23 +675,32 @@ class TooltipToolbarView {
           '<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>';
         btn.appendChild(arrow);
 
-        btn.addEventListener('mouseenter', () => {
+        // 箭头悬停展开子菜单
+        arrow.addEventListener('mouseenter', () => {
           this.showAiSubmenu(btn, def);
         });
 
-        btn.addEventListener('mouseleave', (e) => {
+        arrow.addEventListener('mouseleave', (e) => {
           // 如果鼠标移向子菜单，不隐藏
           const relatedTarget = e.relatedTarget as HTMLElement | null;
           if (relatedTarget && this.aiSubmenu?.contains(relatedTarget)) return;
           // 延迟隐藏，给用户时间移到子菜单上
           setTimeout(() => {
-            if (!this.aiSubmenu?.matches(':hover') && !btn.matches(':hover')) {
+            if (!this.aiSubmenu?.matches(':hover') && !arrow.matches(':hover')) {
               this.hideAiSubmenu();
             }
           }, 100);
         });
 
-        // 默认点击执行第一个子菜单项（润色）
+        // 点击箭头：仅展开子菜单，不触发主按钮动作
+        arrow.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!this.view) return;
+          this.showAiSubmenu(btn, def);
+        });
+
+        // 点击主体（AI 图标）：执行默认动作（打开 AI 会话）
         btn.addEventListener('mousedown', (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -876,6 +887,22 @@ class TooltipToolbarView {
     // 让 tooltip 隐藏后再异步启动，避免 DOM 遮挡
     requestAnimationFrame(() => {
       void runAiCommand(view, command, extra);
+    });
+  }
+
+  /**
+   * 点击 AI 图标主体：把当前选中内容作为参考打开右侧 AI 会话面板
+   *
+   * 与子菜单中的具体功能（润色/翻译/解释）区分：主按钮点击只负责
+   * 携带选中文本进入对话，具体处理由用户在对话中继续操作。
+   */
+  private handleAiChatOpen(view: EditorView) {
+    const { from, to } = view.state.selection;
+    const markdown = serializeRangeToMarkdown(view, from, to);
+    this.provider?.hide();
+    // tooltip 隐藏后再打开对话，避免浮层遮挡
+    requestAnimationFrame(() => {
+      attachToChat('selection', markdown);
     });
   }
 
