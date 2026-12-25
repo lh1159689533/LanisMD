@@ -27,6 +27,11 @@ export {
 } from './chat-bridge';
 export type { ChatWriteMode } from './chat-bridge';
 export { aiMarkdownBridgePlugin } from './commit/markdown-bridge';
+export {
+  selectionHighlightPlugin,
+  highlightSelection,
+  clearSelectionHighlight,
+} from './ui/selection-highlight';
 export { aiKeymapPlugin } from './keymap';
 export type { GeneratorCommandOption } from './ui/generator-popup';
 export type { AiRunContext } from './types';

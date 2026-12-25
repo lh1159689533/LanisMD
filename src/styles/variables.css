@@ -527,6 +527,9 @@
   --lanismd-ai-inline-bg: rgba(0, 185, 107, 0.1);
   --lanismd-ai-inline-color: #00995a;
 
+  /* AI 操作目标选区临时高亮（荧光绿背景） */
+  --lanismd-ai-selection-bg: rgba(0, 255, 130, 0.28);
+
   /* AI diff 颜色 */
   --lanismd-ai-diff-deleted-color: #ef4444;
   --lanismd-ai-diff-deleted-bg: rgba(239, 68, 68, 0.1);

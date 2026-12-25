@@ -21,6 +21,7 @@ import { insertMarkdownAfterBlock, replaceRangeWithMarkdown } from '../commit/ma
 import { getLanguageLabel, rememberLanguage, resolveTargetLanguage } from '../context/language';
 import type { AiModeInput } from '../types';
 import { createAiPopup, type TranslateLanguageId } from '../ui/ai-popup';
+import { clearSelectionHighlight, highlightSelection } from '../ui/selection-highlight';
 
 export function runTranslateMode({ ctx, runtime, prompt }: AiModeInput): void {
   const { view, command } = ctx;
@@ -28,6 +29,9 @@ export function runTranslateMode({ ctx, runtime, prompt }: AiModeInput): void {
   const initialLang =
     (prompt.options?.targetLangId as TranslateLanguageId | undefined) ??
     resolveTargetLanguage(ctx.selection);
+
+  // 高亮本次 AI 操作的目标选区，结束时统一清除
+  highlightSelection(view, ctx.from, ctx.to);
 
   const promptFor = (langId: TranslateLanguageId) => ({
     ...prompt,
@@ -41,7 +45,14 @@ export function runTranslateMode({ ctx, runtime, prompt }: AiModeInput): void {
       popup.setDone();
       popup.setUsage(usage);
     },
-    onError: (message) => popup.setError(message),
+    onError: (message) => {
+      clearSelectionHighlight(view);
+      popup.setError(message);
+    },
+    onCanceled: () => {
+      clearSelectionHighlight(view);
+      popup.destroy();
+    },
   });
 
   const popup = createAiPopup({
@@ -53,13 +64,18 @@ export function runTranslateMode({ ctx, runtime, prompt }: AiModeInput): void {
     quickFollowUps: REWRITE_FOLLOW_UPS,
     onReplace: (text) => {
       replaceRangeWithMarkdown(view, ctx.from, ctx.to, cleanOutput('replace-selection', text));
+      clearSelectionHighlight(view);
       recordAiHistory(command, text, ctx.selection);
     },
     onInsertAfter: (text) => {
       insertMarkdownAfterBlock(view, ctx.to, cleanOutput('insert-after', text));
+      clearSelectionHighlight(view);
       recordAiHistory(command, text, ctx.selection);
     },
-    onClose: () => session.dispose(),
+    onClose: () => {
+      clearSelectionHighlight(view);
+      session.dispose();
+    },
     onLanguageChange: (langId) => {
       // 手动选择的语言记下来，下次翻译默认使用
       rememberLanguage(langId);

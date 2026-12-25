@@ -147,6 +147,23 @@ function parseMarkdown(view: EditorView, markdown: string): ProseNode | null {
 }
 
 /**
+ * 把 Markdown 转为纯文本（用于润色 diff 的定位与展示）。
+ * 解析成功时返回 `doc.textContent`，失败时回退原字符串（假设本就是纯文本）。
+ */
+export function markdownToPlainText(view: EditorView, markdown: string): string {
+  const doc = parseMarkdown(view, markdown);
+  if (doc) return doc.textContent;
+  // 回退：剥掉常见行内 markdown 标记，尽量接近纯文本
+  return markdown
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__)(.*?)\1/g, '$2')
+    .replace(/(\*|_)(.*?)\1/g, '$2')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '');
+}
+
+/**
  * 判断解析结果中的节点能否与原文同层节点「合并」：
  * 类型相同即可合并；普通段落可并入任意非代码文本块（例如标题内的片段润色后仍是段落）。
  */

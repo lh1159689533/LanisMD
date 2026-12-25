@@ -156,7 +156,8 @@ import { editorKeymapPlugin } from './plugins/editor-keymap';
 import { focusModePlugin } from './plugins/focus-mode';
 import { typewriterPlugin } from './plugins/typewriter-mode';
 import { cursorStatusPlugin } from './plugins/cursor-status';
-import { aiKeymapPlugin, aiMarkdownBridgePlugin } from './plugins/ai-edit';
+import { aiKeymapPlugin, aiMarkdownBridgePlugin, selectionHighlightPlugin } from './plugins/ai-edit';
+import { diffDecorationsPlugin } from './plugins/ai-edit/ui/diff-decorations';
 import '@milkdown/kit/prose/view/style/prosemirror.css';
 import 'katex/dist/katex.min.css';
 import type { EditorView } from '@milkdown/kit/prose/view';
@@ -352,6 +353,8 @@ export function createEditor(root: HTMLElement, defaultValue: string) {
       .use(cursorStatusPlugin)
       .use(aiMarkdownBridgePlugin)
       .use(aiKeymapPlugin)
+      .use(diffDecorationsPlugin)
+      .use(selectionHighlightPlugin)
       .use(history)
       .use(listener)
       .use(clipboard)

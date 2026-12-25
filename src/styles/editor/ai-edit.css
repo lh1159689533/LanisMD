@@ -335,69 +335,49 @@
 }
 
 /* ---------------------------------------------------------------------- 
- * 行内 diff 样式（润色功能）
+ * AI 操作目标选区临时高亮（荧光绿背景）
  * ---------------------------------------------------------------------- */
 
-.lanismd-ai-diff-container {
-  position: fixed;
-  pointer-events: auto;
-  z-index: 1;
-  padding: 2px 4px;
-  margin-left: -4px;
-  background: var(--lanismd-editor-bg);
-  border-radius: 4px;
-  box-shadow: 0 0 0 1px var(--lanismd-editor-border);
-  overflow-y: auto;
+.lanismd-ai-selection {
+  background-color: var(--lanismd-ai-selection-bg);
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
-.lanismd-ai-diff-content {
-  line-height: inherit;
-  font-size: inherit;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
+/* ---------------------------------------------------------------------- 
+ * 行内 diff 样式（润色功能，内联 Decoration 版）
+ * ---------------------------------------------------------------------- */
 
-.lanismd-ai-diff-keep {
-  color: inherit;
-}
-
+/* 被删除原文：红色删除线（Decoration.inline） */
 .lanismd-ai-diff-deleted {
   text-decoration: line-through;
   color: var(--lanismd-ai-diff-deleted-color);
   background-color: var(--lanismd-ai-diff-deleted-bg);
 }
 
+/* 已拒绝时被删除原文恢复为普通原文样式 */
+.lanismd-ai-diff-deleted-restored {
+  text-decoration: none;
+  color: inherit;
+  background-color: transparent;
+}
+
+/* 新增文本：绿色高亮（Decoration.widget） */
 .lanismd-ai-diff-inserted {
   color: var(--lanismd-ai-diff-inserted-color);
   background-color: var(--lanismd-ai-diff-inserted-bg);
-  outline: none;
   border-radius: 2px;
 }
 
-.lanismd-ai-diff-inserted:focus {
-  box-shadow: var(--lanismd-ai-diff-inserted-focus-shadow);
-}
-
-/* 单处改动：已接受时隐藏删除文本，已拒绝时隐藏新增文本并恢复原文样式 */
-.lanismd-ai-diff-hunk[data-decision='accepted'] .lanismd-ai-diff-deleted,
-.lanismd-ai-diff-hunk[data-decision='rejected'] .lanismd-ai-diff-inserted {
-  display: none;
-}
-
-.lanismd-ai-diff-hunk[data-decision='accepted'] .lanismd-ai-diff-inserted {
+/* 已接受时新增文本转为绿色下划线，提示已确认 */
+.lanismd-ai-diff-inserted-accepted {
   color: inherit;
   background-color: transparent;
   box-shadow: inset 0 -2px 0 var(--lanismd-ai-success-color);
 }
 
-.lanismd-ai-diff-hunk[data-decision='rejected'] .lanismd-ai-diff-deleted {
-  text-decoration: none;
-  color: inherit;
-  background-color: transparent;
-  box-shadow: inset 0 -2px 0 var(--lanismd-editor-border);
-}
-
-/* 每处改动后的接受 / 拒绝按钮 */
+/* 每处改动后的接受 / 拒绝按钮组（Decoration.widget） */
 .lanismd-ai-diff-controls {
   display: inline-flex;
   align-items: center;
@@ -428,16 +408,19 @@
   opacity: 1;
 }
 
-.lanismd-ai-diff-control-accept:hover,
-.lanismd-ai-diff-hunk[data-decision='accepted'] .lanismd-ai-diff-control-accept {
+/* widget 按钮的激活态（已接受/已拒绝） */
+.lanismd-ai-diff-control[data-active='true'] {
   opacity: 1;
+}
+
+.lanismd-ai-diff-control-accept:hover,
+.lanismd-ai-diff-control-accept[data-active='true'] {
   border-color: var(--lanismd-ai-success-color);
   color: var(--lanismd-ai-success-color);
 }
 
 .lanismd-ai-diff-control-reject:hover,
-.lanismd-ai-diff-hunk[data-decision='rejected'] .lanismd-ai-diff-control-reject {
-  opacity: 1;
+.lanismd-ai-diff-control-reject[data-active='true'] {
   border-color: var(--lanismd-ai-error-color);
   color: var(--lanismd-ai-error-color);
 }
@@ -461,14 +444,9 @@
  * 润色弹窗（和编辑区等宽，浮在选区下方）
  * ---------------------------------------------------------------------- */
 
-.lanismd-polish-popup-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9000;
-  background: transparent;
-}
-
 .lanismd-polish-popup {
+  position: fixed;
+  z-index: 9000;
   display: flex;
   align-items: center;
   justify-content: space-between;

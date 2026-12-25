@@ -19,9 +19,13 @@ import { cleanOutput } from '../commit/clean-output';
 import { insertMarkdownAfterBlock } from '../commit/markdown-bridge';
 import type { AiModeInput } from '../types';
 import { createAiPopup } from '../ui/ai-popup';
+import { clearSelectionHighlight, highlightSelection } from '../ui/selection-highlight';
 
 export function runExplainMode({ ctx, runtime, prompt }: AiModeInput): void {
   const { view, command } = ctx;
+
+  // 高亮本次 AI 操作的目标选区，结束时统一清除
+  highlightSelection(view, ctx.from, ctx.to);
 
   const session = createAiSession(runtime, {
     onDelta: (delta) => popup.appendContent(delta),
@@ -31,8 +35,14 @@ export function runExplainMode({ ctx, runtime, prompt }: AiModeInput): void {
       popup.setUsage(usage);
       recordAiHistory(command, full, ctx.selection);
     },
-    onError: (message) => popup.setError(message),
-    onCanceled: () => popup.destroy(),
+    onError: (message) => {
+      clearSelectionHighlight(view);
+      popup.setError(message);
+    },
+    onCanceled: () => {
+      clearSelectionHighlight(view);
+      popup.destroy();
+    },
   });
 
   const popup = createAiPopup({
@@ -43,9 +53,13 @@ export function runExplainMode({ ctx, runtime, prompt }: AiModeInput): void {
     quickFollowUps: EXPLAIN_FOLLOW_UPS,
     onInsertAfter: (text) => {
       session.dispose();
+      clearSelectionHighlight(view);
       insertMarkdownAfterBlock(view, ctx.to, cleanOutput('insert-after', text));
     },
-    onClose: () => session.dispose(),
+    onClose: () => {
+      clearSelectionHighlight(view);
+      session.dispose();
+    },
     onFollowUp: (instruction) => void session.followUp(instruction),
   });
 
