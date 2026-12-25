@@ -153,6 +153,25 @@ export type AiStreamEvent =
 /** 对话附件类型：选中片段 / 整篇文档 / 图片 */
 export type AiChatAttachmentKind = 'selection' | 'document' | 'image';
 
+/**
+ * 代码块写回目标：记录发起代码动作时，选中代码所在的代码块定位信息。
+ * 写回时据此在 ProseMirror 文档中重新定位目标代码块（不依赖易失效的位置引用）。
+ */
+export interface AiCodeTarget {
+  /** 所在文档的文件路径；未保存文件为 null */
+  filePath: string | null;
+  /** 代码块语言标识（如 typescript / python），用于辅助定位 */
+  language: string;
+  /** 代码块在文档中的序号（第几个 code_block，从 0 起） */
+  blockIndex: number;
+  /** 发起时的代码块内容指纹（前若干字符），用于写回前校验定位是否准确 */
+  fingerprint: string;
+  /** 选中片段在代码块中的起始字符偏移；旧对话无此字段时按选中文本回退定位 */
+  selectionFrom?: number;
+  /** 选中片段在代码块中的结束字符偏移（不包含该位置） */
+  selectionTo?: number;
+}
+
 /** 从编辑器添加到对话中的参考内容 */
 export interface AiChatAttachment {
   id: string;
@@ -167,10 +186,21 @@ export interface AiChatAttachment {
   mimeType?: string;
   /** 添加时内容过长被截断 */
   truncated?: boolean;
+  /** 代码块写回目标；仅代码块 AI 动作产生，用于完成后定位并写回对应代码块 */
+  codeTarget?: AiCodeTarget;
 }
 
-/** 对话快捷操作（翻译、解释、润色等） */
-export type AiChatActionId = 'translate' | 'explain' | 'polish' | 'summarize' | 'mermaid' | 'latex';
+/** 对话快捷操作（翻译、解释、润色、总结、图表、公式等） */
+export type AiChatActionId =
+  | 'translate'
+  | 'explain'
+  | 'polish'
+  | 'summarize'
+  | 'mermaid'
+  | 'latex'
+  | 'code-comment'
+  | 'code-fix'
+  | 'code-format';
 
 /** 助手消息状态 */
 export type AiChatTurnStatus = 'streaming' | 'done' | 'error' | 'canceled';

@@ -46,6 +46,11 @@ export interface AiChatAction {
   temperature: number;
   /** 无参考内容时是否允许仅凭输入描述执行（如生成图表、公式） */
   allowDescriptionOnly: boolean;
+  /**
+   * 是否为代码块写回动作：为 true 时，回复完成后触发针对目标代码块的 diff 预览，
+   * 用户确认后写回对应代码块（参考内容需携带 codeTarget 定位信息）。
+   */
+  codeWriteback?: boolean;
 }
 
 export const AI_CHAT_ACTIONS: AiChatAction[] = [
@@ -101,6 +106,36 @@ export const AI_CHAT_ACTIONS: AiChatAction[] = [
     outputFactor: 1,
     temperature: 0.2,
     allowDescriptionOnly: true,
+  },
+  {
+    id: 'code-comment',
+    label: '生成注释',
+    instruction:
+      '请为参考内容中的代码逐段生成清晰、简洁的中文注释，解释关键逻辑与意图，保留原有代码并直接输出「带注释的完整代码」，不要用 Markdown 代码块包裹，不要输出任何解释性文字。',
+    outputFactor: 1.6,
+    temperature: 0.3,
+    allowDescriptionOnly: false,
+    codeWriteback: true,
+  },
+  {
+    id: 'code-fix',
+    label: '代码纠错',
+    instruction:
+      '请检查参考内容中的代码，找出其中的错误（语法、逻辑、边界、潜在 bug），修复后直接输出「修复后的完整代码」，不要用 Markdown 代码块包裹，不要输出任何解释性文字。若代码本身没有问题，原样返回代码。',
+    outputFactor: 1.3,
+    temperature: 0.2,
+    allowDescriptionOnly: false,
+    codeWriteback: true,
+  },
+  {
+    id: 'code-format',
+    label: '代码格式化',
+    instruction:
+      '请对参考内容中的代码进行格式化：统一缩进、空格与换行，符合该语言的主流代码风格，保持语义不变，直接输出「格式化后的完整代码」，不要用 Markdown 代码块包裹，不要输出任何解释性文字。',
+    outputFactor: 1.2,
+    temperature: 0.2,
+    allowDescriptionOnly: false,
+    codeWriteback: true,
   },
 ];
 

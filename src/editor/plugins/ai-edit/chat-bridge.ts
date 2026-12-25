@@ -2,14 +2,16 @@
  * 编辑器与 AI 对话面板之间的桥接
  *
  * - 右键菜单「添加到 AI 对话」：选中片段 / 整篇文档（所见即所得与源码模式共用）
+ * - 代码块右键菜单：添加当前完整代码块到 AI 对话
  * - 对话回复写回文档：插入到光标所在块之后 / 替换当前选区
  *
  * 写回前检查沉浸式阅读（只读）与是否有打开的文档。
  *
  * @changelog
- * | 版本   | 变更说明                              | 关联           |
- * | v1.0.0 | 初始实现：添加到对话、回复写回文档 | REQ: AI 对话框 |
- * | v1.1.0 | 菜单图标统一为 AI 图标             | REQ: AI 图标统一 |
+ * | 版本   | 变更说明                              | 关联                 |
+ * | v1.0.0 | 初始实现：添加到对话、回复写回文档 | REQ: AI 对话框       |
+ * | v1.1.0 | 菜单图标统一为 AI 图标             | REQ: AI 图标统一     |
+ * | v1.2.0 | 代码块右键支持添加当前完整代码块   | REQ: 代码块右键菜单  |
  * /@changelog
  *
  * @author hhhuilli
@@ -66,8 +68,45 @@ export function buildChatMenuItems(options: {
   ];
 }
 
+/** 从右键命中的代码块 DOM 反查 ProseMirror 节点，读取完整代码 */
+function readCodeBlockContent(view: EditorView, codeBlock: HTMLElement): string | null {
+  try {
+    const $pos = view.state.doc.resolve(view.posAtDOM(codeBlock, 0));
+    for (let depth = $pos.depth; depth > 0; depth--) {
+      const node = $pos.node(depth);
+      if (node.type.name === 'code_block') return node.textContent;
+    }
+    if ($pos.nodeAfter?.type.name === 'code_block') return $pos.nodeAfter.textContent;
+    if ($pos.nodeBefore?.type.name === 'code_block') return $pos.nodeBefore.textContent;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 /** 所见即所得编辑器的「添加到 AI 对话」菜单项 */
-export function buildWysiwygChatMenuItems(view: EditorView): ContextMenuItem[] {
+export function buildWysiwygChatMenuItems(
+  view: EditorView,
+  codeBlock: HTMLElement | null = null,
+): ContextMenuItem[] {
+  if (codeBlock) {
+    if (!isAiEnabled()) return [];
+    return [
+      {
+        label: '添加当前代码到 AI 对话',
+        icon: ICON_AI,
+        action: () => {
+          const code = readCodeBlockContent(view, codeBlock);
+          if (code === null) {
+            useUIStore.getState().addToast({ type: 'info', message: '未获取到当前代码，请重试' });
+            return;
+          }
+          attachToChat('selection', code);
+        },
+      },
+    ];
+  }
+
   const { from, to } = view.state.selection;
   return buildChatMenuItems({
     hasSelection: from !== to,

@@ -19,6 +19,7 @@
  */
 
 import { useAiChatStore } from '@/stores/ai-chat-store';
+import { useEditorStore } from '@/stores/editor-store';
 import { useFileStore } from '@/stores/file-store';
 import { useUIStore } from '@/stores/ui-store';
 import type {
@@ -27,6 +28,8 @@ import type {
   AiChatAttachmentKind,
   AiChatTurn,
 } from '@/types/ai';
+
+import { showCodeDiffPreview } from '@/editor/plugins/code-block-ai/diff-preview';
 
 import {
   buildChatMessages,
@@ -150,6 +153,42 @@ function release(conversationId: string): void {
   useAiChatStore.getState().setRunning(conversationId, false);
 }
 
+// ---------------------------------------------------------------------------
+// 代码块写回
+// ---------------------------------------------------------------------------
+
+/** 剥掉模型输出中多余的外层代码围栏与首尾空白行，得到纯代码文本 */
+function cleanCodeOutput(raw: string): string {
+  let text = raw.trim();
+  // 去掉整段包裹型围栏（如 ```typescript ... ```）
+  const fence = text.match(/^```[a-zA-Z]*\n([\s\S]*?)\n?```$/);
+  if (fence) text = fence[1].trim();
+  return text.replace(/\n+$/, '');
+}
+
+/**
+ * 若最新用户消息是代码块写回动作，则针对目标代码块触发 diff 预览。
+ *
+ * 仅当动作标记 codeWriteback、且参考内容携带 codeTarget 定位信息时生效；
+ * 「解释代码」等非写回动作不会走到这里。
+ */
+function maybeTriggerCodeWriteback(lastUser: AiChatTurn, reply: string): void {
+  const action = getChatAction(lastUser.actionId);
+  if (!action?.codeWriteback) return;
+
+  const attachment = (lastUser.attachments ?? []).find((a) => a.codeTarget);
+  if (!attachment?.codeTarget) return;
+
+  const view = useEditorStore.getState().wysiwygView;
+  if (!view) return;
+
+  const original = attachment.content;
+  const revised = cleanCodeOutput(reply);
+  if (!revised) return;
+
+  showCodeDiffPreview(view, attachment.codeTarget, original, revised);
+}
+
 /** 为对话中最后一条用户消息生成回复（调用方需已 acquire） */
 async function generateReply(conversationId: string, runtime: AiRuntime): Promise<void> {
   const conversation = findConversation(conversationId);
@@ -265,6 +304,8 @@ async function generateReply(conversationId: string, runtime: AiRuntime): Promis
       release(conversationId);
       markReasoningEnd();
       commit({ content: full, status: 'done', usage });
+      // 代码块写回动作：回复完成后触发 diff 预览
+      maybeTriggerCodeWriteback(lastUser, full);
     },
     onError: (message) => {
       release(conversationId);

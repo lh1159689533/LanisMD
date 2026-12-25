@@ -379,9 +379,10 @@ export function ChatComposer({ conversationId, modelId, running, turns }: ChatCo
   const send = useCallback(
     (actionId?: AiChatActionId) => {
       if (running) return;
-      void sendChatMessage(conversationId, draft.input, actionId);
+      // 无显式参数时，回落到草稿中预置的动作 id（如代码块 AI 工具栏设置的写回动作）
+      void sendChatMessage(conversationId, draft.input, actionId ?? draft.actionId);
     },
-    [conversationId, draft.input, running],
+    [conversationId, draft.input, draft.actionId, running],
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {

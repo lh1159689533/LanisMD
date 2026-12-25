@@ -1,0 +1,246 @@
+/**
+ * 代码块 AI 工具栏与 diff 预览浮层样式
+ *
+ * 复用 tooltip / AI 子菜单的 CSS 变量，保持与正文划词 AI 入口一致的视觉。
+ * 类名前缀：.lanismd-code-ai-*（工具栏）与 .lanismd-code-diff-*（diff 预览）。
+ */
+
+/* ---------------------------------------------------------------------------
+ * 工具栏（挂到 body，fixed 定位，浮在选区上方）
+ * ------------------------------------------------------------------------- */
+
+.lanismd-code-ai-toolbar {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 2px;
+  border-radius: var(--lanismd-tooltip-border-radius, 8px);
+  background: var(--lanismd-tooltip-bg);
+  border: var(--lanismd-tooltip-border);
+  box-shadow: var(--lanismd-tooltip-shadow);
+  z-index: 60;
+}
+
+.lanismd-code-ai-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--lanismd-radius-md, 4px);
+  background: transparent;
+  color: var(--lanismd-editor-text);
+  cursor: pointer;
+  transition: background-color var(--lanismd-transition-normal);
+}
+
+.lanismd-code-ai-btn:hover {
+  background-color: var(--lanismd-hover-bg);
+}
+
+/* 下拉小三角，独立点击目标 */
+.lanismd-code-ai-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 28px;
+  color: var(--lanismd-text-muted, var(--lanismd-editor-text));
+  cursor: pointer;
+  border-radius: 3px;
+}
+
+.lanismd-code-ai-arrow:hover {
+  background-color: var(--lanismd-hover-bg);
+  color: var(--lanismd-editor-text);
+}
+
+/* ---------------------------------------------------------------------------
+ * 下拉子菜单
+ * ------------------------------------------------------------------------- */
+
+.lanismd-code-ai-submenu {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  min-width: 50px;
+  padding: 4px;
+  border-radius: var(--lanismd-tooltip-border-radius, 8px);
+  background: var(--lanismd-tooltip-bg);
+  border: var(--lanismd-tooltip-border);
+  box-shadow: var(--lanismd-tooltip-shadow);
+  z-index: 61;
+}
+
+.lanismd-code-ai-submenu-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--lanismd-radius-md, 4px);
+  background: transparent;
+  color: var(--lanismd-editor-text);
+  font-size: var(--lanismd-font-size-base);
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: left;
+  transition: background-color var(--lanismd-transition-normal);
+}
+
+.lanismd-code-ai-submenu-item:hover {
+  background-color: var(--lanismd-ai-accent-bg);
+  color: var(--lanismd-ai-accent);
+}
+
+.lanismd-code-ai-submenu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * diff 预览（编辑器内联 diff，覆盖在代码块上）
+ * ------------------------------------------------------------------------- */
+
+.lanismd-code-diff-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: 8px 0;
+  background: var(--lanismd-code-bg, var(--lanismd-editor-bg, var(--lanismd-tooltip-bg)));
+  border-radius: inherit;
+  font-family: var(--lanismd-code-font, monospace);
+  font-size: var(--lanismd-code-font-size, 13px);
+  line-height: 1.7;
+}
+
+/* 单行 */
+.lanismd-code-diff-line {
+  display: flex;
+  align-items: baseline;
+  padding: 0 16px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.lanismd-code-diff-line.is-delete {
+  background: var(--lanismd-ai-diff-deleted-bg, rgba(239, 68, 68, 0.1));
+  color: var(--lanismd-ai-diff-deleted-color, #ef4444);
+}
+
+.lanismd-code-diff-line.is-insert {
+  background: var(--lanismd-ai-diff-inserted-bg, rgba(34, 197, 94, 0.1));
+  color: var(--lanismd-ai-diff-inserted-color, #22c55e);
+}
+
+/* 上下文行（原代码，未变更） */
+.lanismd-code-diff-line.is-keep {
+  color: var(--lanismd-editor-text);
+}
+
+/* 字符级标注：删除字符加删除线，新增字符蓝色高亮 */
+.lanismd-code-diff-char.is-delete {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.lanismd-code-diff-char.is-insert {
+  background: rgba(59, 130, 246, 0.35);
+  border-radius: 2px;
+  color: inherit;
+}
+
+/* 变更组右下角的「拒绝 / 接受」按钮 */
+.lanismd-code-diff-hunk-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 4px 12px 8px;
+}
+
+/* 底部工具条：悬浮在代码块内部底部（sticky 贴住 overlay 可视区底部） */
+.lanismd-code-diff-toolbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: var(--lanismd-code-toolbar-bg, var(--lanismd-tooltip-bg));
+  border-top: 1px solid var(--lanismd-editor-border);
+  white-space: nowrap;
+}
+
+.lanismd-code-diff-counter {
+  font-size: var(--lanismd-font-size-sm);
+  color: var(--lanismd-text-muted, var(--lanismd-editor-text));
+  padding: 0 4px;
+}
+
+.lanismd-code-diff-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--lanismd-radius-md, 4px);
+  background: transparent;
+  color: var(--lanismd-editor-text);
+  cursor: pointer;
+  transition: background-color var(--lanismd-transition-normal);
+}
+
+.lanismd-code-diff-nav:hover {
+  background: var(--lanismd-hover-bg);
+}
+
+.lanismd-code-diff-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--lanismd-editor-border);
+  margin: 0 2px;
+}
+
+.lanismd-code-diff-btn {
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: var(--lanismd-font-size-base);
+  line-height: 1.5;
+  cursor: pointer;
+  border: 1px solid var(--lanismd-editor-border);
+  transition: background-color var(--lanismd-transition-normal);
+}
+
+.lanismd-code-diff-btn.is-reject {
+  background: transparent;
+  color: var(--lanismd-editor-text);
+}
+
+.lanismd-code-diff-btn.is-reject:hover {
+  background: var(--lanismd-hover-bg);
+}
+
+.lanismd-code-diff-btn.is-accept {
+  background: var(--lanismd-ai-accent, #00b96b);
+  border-color: transparent;
+  color: #fff;
+}
+
+.lanismd-code-diff-btn.is-accept:hover {
+  filter: brightness(0.95);
+}

@@ -12,12 +12,14 @@
  * - 添加到 AI 对话（AI 功能启用即显示，沉浸式阅读下同样可用）：
  *   - 有选中：添加选中片段
  *   - 无选中：添加当前文档
+ *   - 代码块内：添加当前完整代码块，并隐藏沉浸式阅读切换项
  *
  * @changelog
  * | 版本   | 变更说明                                      | 关联                      |
  * | v1.1.0 | 翻译项显示实际目标语言；接入自定义指令         | REQ: AI 体验短板-翻译方向 |
  * | v1.2.0 | 新增「添加到 AI 对话」（选中片段 / 当前文档）   | REQ: AI 对话框            |
  * | v1.3.0 | AI 菜单项图标统一为 AI 助手指令弹窗图标        | REQ: AI 图标统一          |
+ * | v1.4.0 | 代码块右键添加当前代码，隐藏沉浸式阅读切换项   | REQ: 代码块右键菜单       |
  * /@changelog
  *
  * @author hhhuilli
@@ -58,7 +60,9 @@ export function registerContextMenu(view: EditorView): () => void {
       }
     }
 
-    const items = buildMenuItems(view);
+    const codeBlock =
+      e.target instanceof Element ? e.target.closest<HTMLElement>('.milkdown-code-block') : null;
+    const items = buildMenuItems(view, codeBlock);
     showContextMenu(items, e.clientX, e.clientY);
   }
 
@@ -97,7 +101,7 @@ const ICON_AI = aiIconSvg(14);
 const ICON_BOOK =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
 
-function buildMenuItems(view: EditorView): ContextMenuItem[] {
+function buildMenuItems(view: EditorView, codeBlock: HTMLElement | null): ContextMenuItem[] {
   const { state } = view;
   const { from, to } = state.selection;
   const hasSelection = from !== to;
@@ -105,19 +109,20 @@ function buildMenuItems(view: EditorView): ContextMenuItem[] {
 
   const items: ContextMenuItem[] = [];
 
-  // -- 沉浸式阅读切换项（始终位于菜单顶部） --
-  // 开启时显示「关闭沉浸式阅读」，关闭时显示「开启沉浸式阅读」
-  items.push({
-    label: immersive ? '关闭沉浸式阅读' : '开启沉浸式阅读',
-    icon: ICON_BOOK,
-    action: () => {
-      toggleImmersiveReading();
-    },
-  });
+  // 代码块菜单不提供沉浸式阅读切换，正文菜单仍将其置于顶部
+  if (!codeBlock) {
+    items.push({
+      label: immersive ? '关闭沉浸式阅读' : '开启沉浸式阅读',
+      icon: ICON_BOOK,
+      action: () => {
+        toggleImmersiveReading();
+      },
+    });
+  }
 
   // 沉浸式阅读开启时：仅保留只读类操作（复制 / 全选），其余编辑类与 AI 操作全部隐藏
   if (immersive) {
-    items.push({ label: '', separator: true });
+    if (items.length > 0) items.push({ label: '', separator: true });
     items.push({
       label: '复制',
       icon: ICON_COPY,
@@ -137,12 +142,12 @@ function buildMenuItems(view: EditorView): ContextMenuItem[] {
         view.focus();
       },
     });
-    appendChatItems(items, view);
+    appendChatItems(items, view, codeBlock);
     return items;
   }
 
   // -- 常规编辑操作（非沉浸式） --
-  items.push({ label: '', separator: true });
+  if (items.length > 0) items.push({ label: '', separator: true });
 
   items.push({
     label: '剪切',
@@ -261,13 +266,17 @@ function buildMenuItems(view: EditorView): ContextMenuItem[] {
     }
   }
 
-  appendChatItems(items, view);
+  appendChatItems(items, view, codeBlock);
   return items;
 }
 
 /** 追加「添加到 AI 对话」分区（AI 未启用时不追加） */
-function appendChatItems(items: ContextMenuItem[], view: EditorView): void {
-  const chatItems = buildWysiwygChatMenuItems(view);
+function appendChatItems(
+  items: ContextMenuItem[],
+  view: EditorView,
+  codeBlock: HTMLElement | null,
+): void {
+  const chatItems = buildWysiwygChatMenuItems(view, codeBlock);
   if (chatItems.length === 0) return;
   items.push({ label: '', separator: true }, ...chatItems);
 }

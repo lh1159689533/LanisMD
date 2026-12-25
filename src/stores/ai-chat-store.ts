@@ -24,7 +24,7 @@ import { create } from 'zustand';
 import { loadChatState, scheduleSaveChatState } from '@/services/ai/chat-persistence';
 import { getHistoryCutoff, onRetentionDaysChange } from '@/services/ai/history-retention';
 import { fileService } from '@/services/tauri';
-import type { AiChatAttachment, AiChatTurn, AiConversation } from '@/types/ai';
+import type { AiChatActionId, AiChatAttachment, AiChatTurn, AiConversation } from '@/types/ai';
 
 /** 输入区草稿 */
 export interface AiChatDraft {
@@ -35,6 +35,11 @@ export interface AiChatDraft {
    * 技能只对本次发送生效，发送后草稿清空即回到默认状态。
    */
   skillIds?: string[];
+  /**
+   * 预置的快捷操作 id（如代码块 AI 工具栏的「生成注释」）。
+   * 发送时由输入区读取并传入，用于注入动作指令与触发写回；发送后草稿清空即重置。
+   */
+  actionId?: AiChatActionId;
 }
 
 const EMPTY_DRAFT: AiChatDraft = { input: '', attachments: [] };
@@ -92,6 +97,8 @@ interface AiChatState {
   setTitle: (id: string, title: string) => void;
   /** 设置输入区草稿启用的技能 */
   setDraftSkills: (id: string, skillIds: string[]) => void;
+  /** 设置输入区草稿预置的快捷操作 id（发送后随草稿清空） */
+  setDraftActionId: (id: string, actionId: AiChatActionId | undefined) => void;
 
   setDraftInput: (id: string, input: string) => void;
   /** 向对话草稿添加参考内容；同一文件的整篇文档只保留最新一份 */
@@ -325,6 +332,11 @@ export const useAiChatStore = create<AiChatState>()((set, get) => ({
   setDraftSkills: (id, skillIds) =>
     set((state) => ({
       drafts: { ...state.drafts, [id]: { ...(state.drafts[id] ?? EMPTY_DRAFT), skillIds } },
+    })),
+
+  setDraftActionId: (id, actionId) =>
+    set((state) => ({
+      drafts: { ...state.drafts, [id]: { ...(state.drafts[id] ?? EMPTY_DRAFT), actionId } },
     })),
 
   setTitle: (id, title) =>

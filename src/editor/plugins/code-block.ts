@@ -26,6 +26,7 @@ import { tags } from '@lezer/highlight';
 import { basicSetup } from 'codemirror';
 import type { Extension } from '@codemirror/state';
 import { useSettingsStore } from '@/stores/settings-store';
+import { codeBlockAiExtension } from './code-block-ai';
 
 // ---------------------------------------------------------------------------
 // SVG Icons
@@ -184,6 +185,8 @@ function getCodeMirrorExtensions(): Extension[] {
     editorTheme,
     syntaxHighlighting(highlightStyle),
     selectionStateClass,
+    // 代码块 AI 工具栏：选中代码后浮出 AI 入口
+    codeBlockAiExtension(),
   ];
 
   return extensions;
